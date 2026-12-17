@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PARK JUNG HYUK — VISUAL DESIGN PORTFOLIO</title>
   <meta name="description" content="PARK JUNG HYUK Visual Design Portfolio — 3D / AI / Motion Graphics / Digital Compositing">
+  <meta name="theme-color" content="#101010">
   <link rel="preload" href="fonts/s-core-dream-7extrabold.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
@@ -14,36 +15,51 @@
   <header class="site-header">
     <div class="wrap">
       <a class="site-name" href="index.html">PARK JUNG HYUK</a>
-      <span class="site-label">PORTFOLIO</span>
+      <span class="label site-label">PORTFOLIO</span>
     </div>
   </header>
 
   <main>
     <section class="hero">
       <div class="wrap">
-        <p class="hero-sub">VISUAL DESIGN</p>
-        <h1 class="hero-title">PORTFOLIO.</h1>
-        <p class="hero-fields">3D / AI / Motion Graphics / Digital Compositing</p>
+        <p class="label hero-top">VISUAL DESIGN</p>
+        <h1 class="hero-title">
+          <span class="reveal-mask"><span>PORTFOLIO</span></span>
+        </h1>
+        <div class="hero-bottom">
+          <p class="hero-fields">3D / AI / Motion Graphics / Digital Compositing</p>
+          <p class="hero-count">
+            <span class="label">SELECTED WORKS</span>
+            <strong id="total-count"></strong>
+          </p>
+        </div>
       </div>
     </section>
 
-    <nav class="filter" id="filter" aria-label="작품 카테고리">
-      <div class="wrap">
-        <ul></ul>
-      </div>
-    </nav>
+    <section class="works-section" id="works">
+      <nav class="filter" id="filter" aria-label="작품 카테고리">
+        <div class="wrap">
+          <ul></ul>
+          <span class="label filter-status" id="filter-status" aria-live="polite"></span>
+        </div>
+      </nav>
 
-    <section class="works" id="works">
-      <div class="wrap">
-        <div class="works-grid" id="works-grid" aria-live="polite"></div>
+      <div class="works">
+        <div class="wrap">
+          <div class="works-grid" id="works-grid"></div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>© PARK JUNG HYUK</p>
-      <p>VISUAL DESIGN</p>
+      <p class="label footer-name">© PARK JUNG HYUK</p>
+      <p class="label footer-role">VISUAL DESIGN</p>
+      <button class="label to-top" type="button" data-to-top>
+        BACK TO TOP
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+      </button>
     </div>
   </footer>
 

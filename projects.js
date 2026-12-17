@@ -3,10 +3,12 @@
   ------------------------------------------------------------
   새 작품을 추가하는 방법
   1. images 폴더에 썸네일 이미지를 넣습니다. (예: images/new-work.webp)
-  2. 기존 상세 페이지(예: odysseus.html)를 복사해서 새 이름으로 저장하고 내용을 바꿉니다.
+  2. 기존 상세 페이지(예: laftel.html)를 복사해서 새 이름으로 저장하고
+     맨 위 <body data-project="..."> 값과 제목·영상 주소를 바꿉니다.
   3. 아래 목록에 { ... } 한 덩어리를 복사해서 추가하고 값을 바꿉니다.
+     목록 순서가 곧 메인 페이지(ALL)에 표시되는 순서입니다.
 
-  category 값은 아래 다섯 가지 중 하나만 사용하세요.
+  category 값은 아래 네 가지 중 하나만 사용하세요.
   "3d" / "ai" / "motion-graphics" / "digital-compositing"
   (ALL은 자동으로 전체 작품을 보여 줍니다.)
 */
@@ -33,6 +35,28 @@ const PROJECTS = [
     page: "catch-ball.html",
     youtube: "https://youtu.be/d2eAUyXFd4w",
     embed: "https://www.youtube.com/embed/d2eAUyXFd4w"
+  },
+  {
+    id: "laftel",
+    title: "라프텔",
+    titleKo: "",
+    category: "motion-graphics",
+    type: "2D Motion Graphics",
+    thumbnail: "images/laftel.webp",
+    page: "laftel.html",
+    youtube: "https://www.youtube.com/watch?v=lR5eiYfQCTc",
+    embed: "https://www.youtube.com/embed/lR5eiYfQCTc"
+  },
+  {
+    id: "isekai-hero",
+    title: "이세계 용사",
+    titleKo: "",
+    category: "motion-graphics",
+    type: "2D Motion Graphics",
+    thumbnail: "images/isekai-hero.webp",
+    page: "isekai-hero.html",
+    youtube: "https://www.youtube.com/watch?v=265mwuweqEU",
+    embed: "https://www.youtube.com/embed/265mwuweqEU"
   }
 ];
 

@@ -4,83 +4,110 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ODYSSEUS — PARK JUNG HYUK</title>
-  <meta name="description" content="ODYSSEUS (오디세우스) — 3D Character Modeling">
+  <meta name="description" content="ODYSSEUS — 3D Character Modeling">
+  <meta name="theme-color" content="#101010">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-project="odysseus">
 
   <header class="site-header">
     <div class="wrap">
       <a class="site-name" href="index.html">PARK JUNG HYUK</a>
-      <span class="site-label">PORTFOLIO</span>
+      <span class="label site-label">PORTFOLIO</span>
     </div>
   </header>
 
-  <main class="detail">
-    <div class="wrap">
+  <main>
+    <section class="detail-top">
+      <div class="wrap">
 
-      <!-- 1. 작품 목록으로 돌아가기 -->
-      <a class="back-link" href="index.html">BACK TO WORKS</a>
-
-      <!-- 2~3. 작품 제목 / 카테고리 / 유형 -->
-      <header class="detail-head">
-        <h1 class="detail-title">ODYSSEUS</h1>
-        <p class="detail-title-ko">오디세우스</p>
-        <ul class="detail-info">
-          <li>CATEGORY<span>3D</span></li>
-          <li>TYPE<span>3D Character Modeling</span></li>
-        </ul>
-      </header>
-
-      <!-- 4~5. 대표 썸네일 → 클릭하면 유튜브 플레이어로 전환 -->
-      <div class="player" data-embed="https://www.youtube.com/embed/DMxr9VNZr1o" data-title="ODYSSEUS">
-        <img src="images/odysseus.webp" alt="ODYSSEUS 대표 이미지">
-        <button class="play-button" type="button" data-play>
-          <span class="play-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">영상 재생</span>
-        </button>
-      </div>
-
-      <div class="detail-actions">
-        <button class="btn" type="button" data-play>WATCH VIDEO</button>
-        <a class="btn" href="https://www.youtube.com/watch?v=DMxr9VNZr1o&amp;feature=youtu.be" target="_blank" rel="noopener noreferrer">WATCH ON YOUTUBE</a>
-      </div>
-
-      <!-- 6. 작품 설명 -->
-      <section class="detail-body">
-        <h2 class="detail-label">ABOUT THE WORK</h2>
-        <p class="detail-text">애니메이션 《종말의 발키리》에 오디세우스라는 캐릭터가 등장한다면 어떤 모습일지를 상상하여 제작한 스타일라이즈드 3D 캐릭터 모델링 프로젝트입니다.</p>
-      </section>
-
-      <!--
-        추가 정보 넣는 방법: 이 안내 주석의 시작·끝 표시를 지우면 아래 예시가 화면에 나타납니다. 내용을 바꿔 쓰세요.
-        사용 프로그램(TOOLS), 담당 역할(ROLE), 제작 과정(PROCESS) 등을 같은 형식으로 여러 개 추가할 수 있습니다.
-
-      <section class="detail-body">
-        <h2 class="detail-label">TOOLS</h2>
-        <p class="detail-text">내용을 입력하세요.</p>
-      </section>
-
-        추가 이미지는 아래처럼 넣을 수 있습니다.
-      <section class="detail-body">
-        <h2 class="detail-label">PROCESS</h2>
-        <div>
-          <img src="images/파일이름.webp" alt="설명">
+        <!-- 1. 작품 목록으로 돌아가기 -->
+        <div class="detail-nav">
+          <a class="back-link" href="index.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+            BACK TO WORKS
+          </a>
+          <p class="label breadcrumb"><a href="index.html">WORKS</a> &nbsp;/&nbsp; <a href="index.html#3d">3D</a></p>
         </div>
-      </section>
-      -->
 
-    </div>
+        <!-- 2~3. 작품 제목 / 카테고리 / 유형 -->
+        <header class="detail-head">
+          <h1 class="detail-title"><span class="reveal-mask"><span>ODYSSEUS</span></span></h1>
+          <p class="detail-title-ko">오디세우스</p>
+          <ul class="detail-info">
+            <li><span class="label">CATEGORY</span><span class="value">3D</span></li>
+            <li><span class="label">TYPE</span><span class="value">3D Character Modeling</span></li>
+            <li><span class="label">VIDEO</span><a class="value" href="https://www.youtube.com/watch?v=DMxr9VNZr1o&amp;feature=youtu.be" target="_blank" rel="noopener noreferrer">YouTube <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li>
+          </ul>
+        </header>
+      </div>
+    </section>
+
+    <!-- 4~6. 대표 썸네일 → 재생 버튼을 누르면 유튜브 플레이어로 전환 -->
+    <section class="detail-media">
+      <div class="wrap">
+        <div class="player" data-embed="https://www.youtube.com/embed/DMxr9VNZr1o" data-title="ODYSSEUS">
+          <img src="images/odysseus.webp" alt="ODYSSEUS 대표 이미지">
+          <button class="play-button" type="button" data-play>
+            <span class="play-icon" aria-hidden="true"></span>
+            <span class="play-text">PLAY FILM</span>
+          </button>
+        </div>
+
+        <div class="detail-actions">
+          <div class="buttons">
+            <button class="btn btn--solid" type="button" data-play>WATCH VIDEO</button>
+            <a class="btn" href="https://www.youtube.com/watch?v=DMxr9VNZr1o&amp;feature=youtu.be" target="_blank" rel="noopener noreferrer">WATCH ON YOUTUBE <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+          <span class="label">16 : 9</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 작품 설명 -->
+    <section class="detail-content">
+      <div class="wrap">
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="num">01</span>ABOUT THE WORK</h2>
+          <p class="detail-text">애니메이션 《종말의 발키리》에 오디세우스라는 캐릭터가 등장한다면 어떤 모습일지를 상상하여 제작한 스타일라이즈드 3D 캐릭터 모델링 프로젝트입니다.</p>
+        </div>
+
+        <!--
+          추가 정보 넣는 방법: 이 안내 주석의 시작·끝 표시를 지우면 아래 예시가 화면에 나타납니다.
+          사용 프로그램(TOOLS), 담당 역할(ROLE), 제작 과정(PROCESS) 등을 같은 형식으로 여러 개 추가할 수 있습니다.
+
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="num">02</span>TOOLS</h2>
+          <p class="detail-text">내용을 입력하세요.</p>
+        </div>
+
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="num">03</span>PROCESS</h2>
+          <div class="detail-text">
+            <img src="images/파일이름.webp" alt="설명">
+          </div>
+        </div>
+        -->
+
+        <!-- 이전 / 다음 작품 (projects.js 목록 순서대로 자동 생성) -->
+        <nav class="work-pager" id="work-pager" aria-label="다른 작품"></nav>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>© PARK JUNG HYUK</p>
-      <p>VISUAL DESIGN</p>
+      <p class="label footer-name">© PARK JUNG HYUK</p>
+      <p class="label footer-role">VISUAL DESIGN</p>
+      <button class="label to-top" type="button" data-to-top>
+        BACK TO TOP
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+      </button>
     </div>
   </footer>
 
+  <script src="projects.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
