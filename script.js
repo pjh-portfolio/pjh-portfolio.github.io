@@ -181,7 +181,7 @@
     function workHtml(p) {
       return (
         '<article class="work">' +
-          '<a href="' + escapeHtml(p.page) + '" data-cursor="view">' +
+          '<a href="' + escapeHtml(p.page) + '">' +
             '<div class="work-thumb">' +
               '<img src="' + escapeHtml(p.thumbnail) + '" alt="' + escapeHtml(p.title) + ' 썸네일" loading="lazy">' +
               '<span class="corner corner--tl" aria-hidden="true"></span>' +
@@ -357,7 +357,7 @@
     var cursor = document.createElement("div");
     cursor.className = "cursor is-hidden";
     cursor.setAttribute("aria-hidden", "true");
-    cursor.innerHTML = '<span class="cursor-ring">VIEW</span>';
+    cursor.innerHTML = '<span class="cursor-ring"></span>';
     document.body.appendChild(cursor);
     root.classList.add("has-cursor");
 
