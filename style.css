@@ -526,7 +526,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: clamp(20px, 2.6vw, 40px);
-  padding: clamp(16px, 2vw, 26px) clamp(20px, 2.6vw, 40px) clamp(16px, 2vw, 26px) 0;
+  padding: clamp(14px, 1.6vw, 22px) clamp(20px, 2.6vw, 40px) clamp(14px, 1.6vw, 22px) 0;
   font-weight: 800;
   font-size: clamp(22px, 3.2vw, 46px);
   line-height: 1;
@@ -556,37 +556,6 @@ button {
   background: var(--bg);
 }
 
-.works-head {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px var(--gutter);
-  align-items: end;
-  padding: clamp(72px, 9vw, 140px) 0 clamp(28px, 3vw, 40px);
-}
-
-.works-heading {
-  grid-column: 1 / span 7;
-  margin: 0;
-  font-weight: 800;
-  font-size: clamp(56px, 9vw, 150px);
-  line-height: 0.82;
-  letter-spacing: -0.045em;
-  margin-left: -0.04em;
-}
-
-.works-heading .outline {
-  color: transparent;
-  -webkit-text-stroke: 1.2px rgba(245, 245, 245, 0.55);
-}
-
-.works-note {
-  grid-column: 9 / -1;
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
 /* Category filter */
 .filter {
   position: sticky;
@@ -595,7 +564,6 @@ button {
   background: rgba(16, 16, 16, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -704,19 +672,15 @@ button {
 
 /* Works grid — 2열 기본, 오른쪽 열을 아래로 내려 리듬감을 줍니다 */
 .works {
-  padding: clamp(48px, 6vw, 96px) 0 clamp(120px, 14vw, 220px);
+  padding: clamp(40px, 4.4vw, 72px) 0 clamp(96px, 11vw, 160px);
 }
 
 .works-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(28px, 4.4vw, 80px);
-  row-gap: clamp(64px, 8vw, 128px);
+  column-gap: clamp(24px, 3vw, 48px);
+  row-gap: clamp(56px, 6vw, 96px);
   align-items: start;
-}
-
-.work:nth-child(even) {
-  margin-top: clamp(80px, 11vw, 180px);
 }
 
 .work {
@@ -802,7 +766,8 @@ button {
   margin: 0;
   font-weight: 800;
   font-size: clamp(26px, 3vw, 48px);
-  line-height: 1.05;
+  line-height: 1.15;
+  min-height: 1.15em;
   letter-spacing: -0.025em;
   transition: color 0.4s var(--ease);
 }
@@ -1420,15 +1385,6 @@ button {
     display: none;
   }
 
-  .works-heading {
-    grid-column: 1 / -1;
-  }
-
-  .works-note {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-
   .detail-title-ko,
   .detail-info {
     grid-column: 1 / -1;
@@ -1488,11 +1444,7 @@ button {
 
   .works-grid {
     grid-template-columns: 1fr;
-    row-gap: 64px;
-  }
-
-  .work:nth-child(even) {
-    margin-top: 0;
+    row-gap: 56px;
   }
 
   .work-meta {
@@ -1589,12 +1541,6 @@ button {
   }
 }
 
-/* 작품 목록 제목 옆 그래픽 표시 (등장 애니메이션 없이 바로 보임) */
-.works-note.hero-marks {
-  opacity: 1;
-  animation: none;
-  padding-bottom: 0.6em;
-}
 
 /* 작품 설명이 아직 없는 상세 페이지는 위쪽 여백을 줄입니다 */
 .detail-content .wrap:not(:has(.detail-body)) .work-pager {

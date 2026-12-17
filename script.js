@@ -236,7 +236,7 @@
 
       var section = document.getElementById("works");
       if (section && filter.getBoundingClientRect().top <= parseFloat(getComputedStyle(root).getPropertyValue("--header-h")) + 1) {
-        var top = section.getBoundingClientRect().top + window.scrollY + (document.querySelector(".works-head") ? document.querySelector(".works-head").offsetHeight : 0) - 70;
+        var top = section.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(root).getPropertyValue("--header-h"));
         window.scrollTo({ top: top, behavior: reduceMotion ? "auto" : "smooth" });
       }
 
