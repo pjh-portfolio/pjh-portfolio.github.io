@@ -103,6 +103,42 @@
     });
   }
 
+  /* ---------- 마퀴: 화면 폭만큼 글자 묶음을 복제해서 끊김 없이 흐르게 ---------- */
+  var marqueeTrack = document.querySelector(".marquee-track");
+
+  function setupMarquee() {
+    if (!marqueeTrack) return;
+    var groups = marqueeTrack.querySelectorAll(".marquee-group");
+    if (!groups.length) return;
+    var groupWidth = groups[0].getBoundingClientRect().width;
+    if (!groupWidth) return;
+
+    // (화면 폭 + 묶음 1개) 이상이 되도록 복제 → 이동 중 오른쪽에 빈 공간이 생기지 않음
+    var needed = Math.ceil(window.innerWidth / groupWidth) + 1;
+    for (var n = groups.length; n < needed; n++) {
+      var copy = groups[0].cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      marqueeTrack.appendChild(copy);
+    }
+
+    // 묶음 1개 길이만큼 이동하면 처음과 똑같은 모습이 되므로 튀지 않고 반복됩니다
+    var speed = 70;        // 1초에 70px (읽기 편한 느린 속도)
+    var reducedSpeed = 18; // 모션 감소 설정 시 더 느리게
+    marqueeTrack.style.setProperty("--marquee-shift", -groupWidth + "px");
+    marqueeTrack.style.setProperty("--marquee-duration", (groupWidth / speed).toFixed(2) + "s");
+    marqueeTrack.style.setProperty("--marquee-duration-reduced", (groupWidth / reducedSpeed).toFixed(2) + "s");
+  }
+
+  if (marqueeTrack) {
+    setupMarquee();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(setupMarquee);
+    var marqueeTimer;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(marqueeTimer);
+      marqueeTimer = window.setTimeout(setupMarquee, 150);
+    });
+  }
+
   /* ---------- 스크롤 등장 효과 ---------- */
   var io = null;
   if ("IntersectionObserver" in window && !reduceMotion) {

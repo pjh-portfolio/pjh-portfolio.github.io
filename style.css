@@ -349,7 +349,6 @@ button {
   flex-direction: column;
   padding-top: calc(var(--header-h) + clamp(32px, 5vh, 72px));
   background: var(--bg);
-  overflow: hidden;
 }
 
 .hero > .wrap {
@@ -398,36 +397,33 @@ button {
   margin: clamp(56px, 11vh, 150px) 0 0;
   font-weight: 800;
   font-size: 16.6vw; /* script.js가 화면 폭에 딱 맞게 다시 계산합니다 */
-  line-height: 0.8;
+  line-height: 0.92;
   letter-spacing: -0.055em;
   white-space: nowrap;
   user-select: none;
+  color: var(--text);
 }
 
 .hero-title .word {
   display: inline-flex;
-  margin-left: -0.055em;
+  /* 음수 자간 때문에 마지막 글자 오른쪽이 잘리지 않도록 같은 만큼 여유를 둡니다 */
+  padding-right: 0.06em;
 }
 
 .hero-title .ch {
   display: inline-block;
-  overflow: hidden;
-  padding: 0.04em 0 0.06em;
-  margin: -0.04em 0 -0.06em;
 }
 
 .hero-title .ch > span {
   display: inline-block;
-  transform: translateY(110%);
-  animation: rise 1.2s var(--ease-out) forwards;
+  opacity: 0;
+  transform: translateY(0.18em);
+  animation: letter-in 1s var(--ease-out) forwards;
   animation-delay: calc(0.15s + var(--i) * 0.055s);
-  transition: color 0.35s var(--ease), -webkit-text-stroke-color 0.35s var(--ease);
 }
 
-/* 글자에 마우스를 올리면 외곽선 글자로 바뀝니다 */
-.hero-title .ch:hover > span {
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--text);
+@keyframes letter-in {
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes rise {
@@ -452,7 +448,7 @@ button {
 }
 
 .hero-fields {
-  grid-column: 1 / span 6;
+  grid-column: 1 / -1;
   margin: 0;
   font-weight: 500;
   font-size: clamp(14px, 1.35vw, 19px);
@@ -463,43 +459,6 @@ button {
 .hero-fields .sep {
   color: var(--accent);
   margin: 0 0.2em;
-}
-
-.scroll-cue {
-  grid-column: 10 / -1;
-  justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  transition: color 0.3s var(--ease);
-}
-
-.scroll-cue .bar {
-  position: relative;
-  width: 1px;
-  height: 44px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.scroll-cue .bar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1px;
-  height: 45%;
-  background: var(--accent);
-  animation: scroll-line 2s var(--ease-io) infinite;
-}
-
-.scroll-cue:hover {
-  color: var(--text);
-}
-
-@keyframes scroll-line {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(240%); }
 }
 
 /* ---------- Marquee band ---------- */
@@ -513,7 +472,10 @@ button {
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee 38s linear infinite;
+  /* 이동 거리와 시간은 script.js가 글자 길이에 맞춰 계산합니다 */
+  animation: marquee var(--marquee-duration, 38s) linear infinite;
+  animation-play-state: running;
+  will-change: transform;
 }
 
 .marquee-group {
@@ -548,7 +510,7 @@ button {
 
 @keyframes marquee {
   from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  to { transform: translateX(var(--marquee-shift, -50%)); }
 }
 
 /* ---------- Works section ---------- */
@@ -1428,10 +1390,6 @@ button {
     grid-column: 1 / -1;
   }
 
-  .scroll-cue {
-    display: none;
-  }
-
   .filter-list {
     gap: 0 20px;
   }
@@ -1527,12 +1485,14 @@ button {
     animation-duration: 0.001s !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001s !important;
+    transition-duration: 0s !important;
     transition-delay: 0s !important;
   }
 
+  /* 마퀴는 멈추지 않고 아주 천천히 흐르게 합니다 */
   .marquee-track {
-    animation: none !important;
+    animation-duration: var(--marquee-duration-reduced, 120s) !important;
+    animation-iteration-count: infinite !important;
   }
 
   .work {
