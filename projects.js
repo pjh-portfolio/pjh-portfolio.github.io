@@ -57,6 +57,18 @@ const PROJECTS = [
     page: "isekai-hero.html",
     youtube: "https://www.youtube.com/watch?v=265mwuweqEU",
     embed: "https://www.youtube.com/embed/265mwuweqEU"
+  },
+  {
+    // 이미지 작품이라 영상 링크가 없습니다
+    id: "disco-girl",
+    title: "DISCO GIRL",
+    titleKo: "",
+    category: "digital-compositing",
+    type: "3D Digital Compositing",
+    thumbnail: "images/disco-girl-final.webp",
+    page: "disco-girl.html",
+    youtube: "",
+    embed: ""
   }
 ];
 

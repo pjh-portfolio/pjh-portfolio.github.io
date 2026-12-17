@@ -122,7 +122,7 @@
     }
 
     // 묶음 1개 길이만큼 이동하면 처음과 똑같은 모습이 되므로 튀지 않고 반복됩니다
-    var speed = 70;        // 1초에 70px (읽기 편한 느린 속도)
+    var speed = 63;        // 1초에 63px (읽기 편한 느린 속도)
     var reducedSpeed = 18; // 모션 감소 설정 시 더 느리게
     marqueeTrack.style.setProperty("--marquee-shift", -groupWidth + "px");
     marqueeTrack.style.setProperty("--marquee-duration", (groupWidth / speed).toFixed(2) + "s");

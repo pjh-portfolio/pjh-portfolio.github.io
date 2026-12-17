@@ -1506,3 +1506,121 @@ button {
 .detail-content .wrap:not(:has(.detail-body)) .work-pager {
   margin-top: calc(clamp(72px, 9vw, 140px) * -0.5);
 }
+
+/* ---------- 이미지 작품 상세 페이지 (DISCO GIRL) ---------- */
+.detail-lead {
+  grid-column: 5 / -1;
+  margin: clamp(28px, 3vw, 40px) 0 0;
+  max-width: 860px;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.85;
+  word-break: keep-all;
+}
+
+.detail-head .detail-lead-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 var(--gutter);
+  opacity: 0;
+  animation: fade-up 1s var(--ease-out) 0.65s forwards;
+}
+
+.detail-info--4 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure-frame {
+  background: var(--bg-3);
+}
+
+.figure-frame img {
+  width: 100%;
+  height: auto;
+}
+
+.figure-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.process-step {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px var(--gutter);
+  padding: 28px 0 clamp(36px, 4vw, 56px);
+  border-top: 1px solid var(--line);
+}
+
+.process-step .detail-label {
+  grid-column: 1 / span 4;
+}
+
+.process-step .detail-text {
+  grid-column: 5 / -1;
+}
+
+.process-step .detail-text p {
+  margin: 0;
+}
+
+.process-step .detail-text p + p {
+  margin-top: 1em;
+}
+
+.process-step .num {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 캐릭터 렌더링 + AI 배경: 같은 크기 2열 */
+.process-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 48px);
+  align-items: start;
+  padding-bottom: clamp(64px, 8vw, 120px);
+}
+
+.process-pair .process-step {
+  grid-template-columns: 1fr;
+  border-top: 0;
+  padding: 0;
+  margin-top: clamp(20px, 2vw, 28px);
+}
+
+.process-pair .process-step .detail-label,
+.process-pair .process-step .detail-text {
+  grid-column: 1 / -1;
+}
+
+.process-pair .detail-text {
+  font-size: clamp(15px, 1.15vw, 17px);
+}
+
+.process-wide {
+  padding-bottom: clamp(64px, 8vw, 120px);
+}
+
+@media (max-width: 1024px) {
+  .detail-lead {
+    grid-column: 1 / -1;
+  }
+
+  .process-step .detail-label,
+  .process-step .detail-text {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .process-pair {
+    grid-template-columns: 1fr;
+  }
+}

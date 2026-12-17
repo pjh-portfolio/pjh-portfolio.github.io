@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko" class="is-entering">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DISCO GIRL — PARK JUNG HYUK</title>
+  <meta name="description" content="DISCO GIRL — 3D Digital Compositing">
+  <meta name="theme-color" content="#101010">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=20261217c">
+</head>
+<body data-project="disco-girl">
+  <div class="page-curtain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-name" href="index.html">PARK JUNG HYUK</a>
+      <span class="label site-label"><span class="dot" aria-hidden="true"></span>PORTFOLIO</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="detail-top grain">
+      <div class="wrap">
+
+        <!-- 작품 목록으로 돌아가기 -->
+        <div class="detail-nav">
+          <a class="back-link" href="index.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+            BACK TO WORKS
+          </a>
+          <p class="label breadcrumb"><a href="index.html">WORKS</a><span class="cross" aria-hidden="true"></span><a href="index.html#digital-compositing">DIGITAL COMPOSITING</a></p>
+        </div>
+
+        <!-- 작품 제목 / 카테고리 / 사용 프로그램 / 작품 설명 -->
+        <header class="detail-head">
+          <h1 class="detail-title"><span class="mask"><span>DISCO GIRL</span></span></h1>
+          <div class="detail-sub">
+            <p class="detail-title-ko"></p>
+            <ul class="detail-info">
+              <li><span class="label">CATEGORY</span><span class="value">DIGITAL COMPOSITING</span></li>
+              <li><span class="label">TYPE</span><span class="value">3D Digital Compositing</span></li>
+              <li><span class="label">TOOLS</span><span class="value">Autodesk Maya, Nuke, ChatGPT</span></li>
+            </ul>
+          </div>
+          <div class="detail-lead-row">
+            <p class="detail-lead">1980년대 디스코를 콘셉트로, Maya에서 렌더링한 3D 캐릭터와 ChatGPT를 활용하여 생성한 배경 이미지를 Nuke에서 합성한 디지털 컴포지팅 작품입니다. 캐릭터와 배경의 조명 및 색감을 조절하여 두 요소가 하나의 공간 안에서 자연스럽게 어우러지도록 작업했습니다.</p>
+          </div>
+        </header>
+      </div>
+    </section>
+
+    <!-- 01. 최종 합성 결과물 -->
+    <section class="detail-media grain">
+      <div class="wrap">
+        <figure class="figure">
+          <div class="figure-frame">
+            <img src="images/disco-girl-final.webp" width="960" height="540" alt="DISCO GIRL 최종 합성 결과물">
+          </div>
+          <figcaption class="figure-caption">
+            <span class="label detail-label"><span class="num">01</span>FINAL COMPOSITING</span>
+            <span class="label">960 × 540</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 제작 과정 -->
+    <section class="detail-content grain">
+      <div class="wrap">
+
+        <!-- 02. 캐릭터 렌더링 / 03. AI 배경 (같은 크기 2열) -->
+        <div class="process-pair">
+          <figure class="figure">
+            <div class="figure-frame">
+              <img src="images/disco-girl-character.webp" width="960" height="540" alt="Maya에서 렌더링한 DISCO GIRL 캐릭터" loading="lazy">
+            </div>
+            <div class="process-step">
+              <h2 class="detail-label label"><span class="num">02</span>CHARACTER RENDERING</h2>
+              <div class="detail-text">
+                <p>Autodesk Maya에서 캐릭터를 렌더링하였으며, 이후 Nuke에서 조명 요소를 개별적으로 조절하고 배경과 합성할 수 있도록 렌더 패스를 활용했습니다.</p>
+              </div>
+            </div>
+          </figure>
+
+          <figure class="figure">
+            <div class="figure-frame">
+              <img src="images/disco-girl-background.webp" width="960" height="540" alt="ChatGPT로 생성한 1980년대 디스코 배경" loading="lazy">
+            </div>
+            <div class="process-step">
+              <h2 class="detail-label label"><span class="num">03</span>AI-GENERATED BACKGROUND</h2>
+              <div class="detail-text">
+                <p>캐릭터의 의상과 분위기에 어울리는 1980년대 디스코 공간을 배경으로 설정했습니다. 원하는 배경의 콘셉트와 색감, 네온 조명, 디스코볼, 스피커 등의 요소를 ChatGPT에 설명하여 배경 이미지를 생성했습니다.</p>
+              </div>
+            </div>
+          </figure>
+        </div>
+
+        <!-- 04. Nuke 노드 구성 (가로 전체) -->
+        <div class="process-wide">
+          <figure class="figure">
+            <div class="figure-frame">
+              <img src="images/disco-girl-nuke.webp" width="1902" height="999" alt="Nuke 합성 작업 화면과 노드 그래프" loading="lazy">
+            </div>
+          </figure>
+          <div class="process-step">
+            <h2 class="detail-label label"><span class="num">04</span>NUKE COMPOSITING</h2>
+            <div class="detail-text">
+              <p>Maya에서 렌더링한 캐릭터와 AI로 생성한 배경 이미지를 Nuke에서 합성했습니다.</p>
+              <p>캐릭터의 Key Light, Fill Light, Rim Light, Back Light, Bounce Light 등 조명 패스를 개별적으로 분리하고 Grade 노드를 활용하여 각 조명의 밝기와 색감을 조절했습니다.</p>
+              <p>이후 Merge 및 Copy 등의 노드를 활용하여 캐릭터의 렌더 패스를 결합하고, 배경 이미지와 최종적으로 합성했습니다. 캐릭터와 배경의 조명 및 색감이 자연스럽게 연결되도록 조절하여 최종 결과물을 완성했습니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 이전 / 다음 작품 (projects.js 목록 순서대로 자동 생성) -->
+        <nav class="work-pager" id="work-pager" aria-label="다른 작품"></nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer grain">
+    <div class="wrap">
+      <p class="footer-mark" data-fit data-fit-max="320" aria-hidden="true"><span data-fit-inner>PARK JUNG HYUK</span></p>
+      <div class="footer-row">
+        <p class="label footer-name">© PARK JUNG HYUK</p>
+        <p class="label footer-role"><span class="dot" aria-hidden="true"></span>VISUAL DESIGN</p>
+        <button class="label to-top" type="button" data-to-top>
+          BACK TO TOP
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="projects.js?v=20261217c"></script>
+  <script src="script.js?v=20261217c"></script>
+</body>
+</html>
