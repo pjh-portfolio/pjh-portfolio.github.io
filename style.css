@@ -331,7 +331,7 @@ button {
   font-weight: 800;
   font-size: 16.6vw; /* script.js가 화면 폭에 딱 맞게 다시 계산합니다 */
   line-height: 0.92;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
   white-space: nowrap;
   user-select: none;
   color: var(--text);
