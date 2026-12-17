@@ -1,11 +1,14 @@
-/* 작품 목록 · 카테고리 필터 · 영상 재생 · 이전/다음 작품 */
+/* 작품 목록 · 카테고리 필터 · 영상 재생 · 페이지 전환 · 커서 */
 (function () {
   "use strict";
 
+  var root = document.documentElement;
   var hasData = typeof PROJECTS !== "undefined" && typeof CATEGORIES !== "undefined";
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   var ARROW_UP_RIGHT =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
   var ARROW_RIGHT =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
   var ARROW_LEFT =
@@ -17,13 +20,110 @@
     });
   }
 
-
   function categoryLabel(id) {
     if (!hasData) return "";
     for (var i = 0; i < CATEGORIES.length; i++) {
       if (CATEGORIES[i].id === id) return CATEGORIES[i].label;
     }
     return "";
+  }
+
+  /* ---------- 페이지 전환 ---------- */
+  var curtain = document.querySelector(".page-curtain");
+
+  if (curtain && !reduceMotion) {
+    window.setTimeout(function () {
+      root.classList.remove("is-entering");
+    }, 900);
+
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest("a[href]");
+      if (!a) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.target === "_blank" || a.hasAttribute("download")) return;
+      var href = a.getAttribute("href");
+      if (!href || href.charAt(0) === "#" || /^(https?:|mailto:|tel:)/i.test(href)) return;
+
+      // 같은 페이지 안에서 카테고리만 바뀌는 링크는 전환 효과 없이 이동
+      var url = new URL(a.href, window.location.href);
+      if (url.pathname === window.location.pathname) return;
+
+      e.preventDefault();
+      root.classList.remove("is-entering");
+      root.classList.add("is-leaving");
+      window.setTimeout(function () {
+        window.location.href = a.href;
+      }, 420);
+    });
+
+    // 뒤로 가기로 돌아왔을 때 막이 남아 있지 않도록
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted) {
+        root.classList.remove("is-leaving");
+        root.classList.remove("is-entering");
+      }
+    });
+  } else {
+    root.classList.remove("is-entering");
+  }
+
+  /* ---------- 헤더: 스크롤하면 배경 생김 ---------- */
+  var header = document.querySelector(".site-header");
+  function onScroll() {
+    if (header) header.classList.toggle("is-solid", window.scrollY > 24);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- 큰 글자를 화면 폭에 맞추기 ---------- */
+  var fitTargets = document.querySelectorAll("[data-fit]");
+
+  function fitText() {
+    for (var i = 0; i < fitTargets.length; i++) {
+      var el = fitTargets[i];
+      var inner = el.querySelector("[data-fit-inner]") || el;
+      var avail = el.clientWidth;
+      if (!avail) continue;
+      el.style.fontSize = "100px";
+      var w = inner.getBoundingClientRect().width;
+      if (!w) continue;
+      var size = Math.floor((100 * avail) / w * 1000) / 1000;
+      var max = parseFloat(el.getAttribute("data-fit-max")) || 600;
+      el.style.fontSize = Math.min(size, max) + "px";
+    }
+  }
+
+  if (fitTargets.length) {
+    fitText();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitText);
+    var fitTimer;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(fitTimer);
+      fitTimer = window.setTimeout(fitText, 80);
+    });
+  }
+
+  /* ---------- 스크롤 등장 효과 ---------- */
+  var io = null;
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    io = new IntersectionObserver(function (entries) {
+      // 화면에 들어온 작품 + 빠르게 스크롤해서 이미 지나간 작품을 함께 보여 줍니다
+      var batch = entries.filter(function (en) {
+        return en.isIntersecting || en.boundingClientRect.bottom < 0;
+      });
+      batch.forEach(function (en, n) {
+        en.target.style.transitionDelay = n * 110 + "ms";
+        en.target.classList.add("is-in");
+        io.unobserve(en.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  }
+
+  function reveal(nodes) {
+    for (var i = 0; i < nodes.length; i++) {
+      if (io) io.observe(nodes[i]);
+      else nodes[i].classList.add("is-in");
+    }
   }
 
   /* ---------- 메인 페이지: 작품 목록 ---------- */
@@ -33,9 +133,9 @@
   if (grid && filter && hasData) {
     var validIds = CATEGORIES.map(function (c) { return c.id; });
     var statusEl = document.getElementById("filter-status");
-    var totalEl = document.getElementById("total-count");
-
-    if (totalEl) totalEl.textContent = String(PROJECTS.length);
+    var list = filter.querySelector(".filter-list");
+    var indicator = document.createElement("span");
+    indicator.className = "filter-indicator";
 
     function countFor(id) {
       if (id === "all") return PROJECTS.length;
@@ -45,52 +145,46 @@
     function workHtml(p) {
       return (
         '<article class="work">' +
-          '<a href="' + escapeHtml(p.page) + '">' +
+          '<a href="' + escapeHtml(p.page) + '" data-cursor="view">' +
             '<div class="work-thumb">' +
               '<img src="' + escapeHtml(p.thumbnail) + '" alt="' + escapeHtml(p.title) + ' 썸네일" loading="lazy">' +
-              '<span class="work-arrow">' + ARROW_UP_RIGHT + "</span>" +
+              '<span class="corner corner--tl" aria-hidden="true"></span>' +
+              '<span class="corner corner--br" aria-hidden="true"></span>' +
             "</div>" +
             '<div class="work-meta">' +
-              "<div>" +
-                '<h2 class="work-title">' + escapeHtml(p.title) + "</h2>" +
-                '<p class="work-type">' + escapeHtml(p.type) + "</p>" +
-              "</div>" +
-              '<span class="label work-cat">' + escapeHtml(categoryLabel(p.category)) + "</span>" +
+              '<h2 class="work-title">' + escapeHtml(p.title) + '<span class="arrow">' + ARROW_UP_RIGHT + "</span></h2>" +
+              '<p class="work-type">' + escapeHtml(p.type) + "</p>" +
+              '<span class="label work-cat"><span class="dot" aria-hidden="true"></span>' + escapeHtml(categoryLabel(p.category)) + "</span>" +
             "</div>" +
           "</a>" +
         "</article>"
       );
     }
 
-    function revealCards() {
-      var cards = grid.querySelectorAll(".work");
-      for (var i = 0; i < cards.length; i++) {
-        (function (card, delay) {
-          card.style.transitionDelay = delay + "ms";
-          window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-              card.classList.add("is-in");
-            });
-          });
-        })(cards[i], i * 90);
-      }
-    }
-
     function render(categoryId) {
-      var list = categoryId === "all"
+      var items = categoryId === "all"
         ? PROJECTS
         : PROJECTS.filter(function (p) { return p.category === categoryId; });
 
-      grid.innerHTML = list.length
-        ? list.map(workHtml).join("")
-        : '<p class="coming-soon"><strong>COMING SOON</strong><span class="label">' +
+      grid.innerHTML = items.length
+        ? items.map(workHtml).join("")
+        : '<p class="coming-soon"><strong>COMING SOON</strong><span class="label"><span class="dot" aria-hidden="true"></span>' +
           escapeHtml(categoryLabel(categoryId)) + "</span></p>";
 
       if (statusEl) {
-        statusEl.textContent = "SHOWING " + list.length + " / " + PROJECTS.length;
+        statusEl.innerHTML = '<span class="dot" aria-hidden="true"></span>SHOWING ' + items.length + " / " + PROJECTS.length;
       }
 
-      revealCards();
+      reveal(grid.querySelectorAll(".work"));
+    }
+
+    function moveIndicator() {
+      var active = filter.querySelector("button.is-active");
+      if (!active) return;
+      var listBox = list.getBoundingClientRect();
+      var box = active.getBoundingClientRect();
+      indicator.style.width = box.width + "px";
+      indicator.style.transform = "translate(" + (box.left - listBox.left) + "px, " + (box.bottom - listBox.top - listBox.height) + "px)";
     }
 
     function setActive(categoryId) {
@@ -100,6 +194,7 @@
         buttons[i].classList.toggle("is-active", on);
         buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
       }
+      moveIndicator();
     }
 
     function currentFromHash() {
@@ -107,19 +202,23 @@
       return validIds.indexOf(id) > -1 ? id : "all";
     }
 
-    // 카테고리 버튼 만들기 (작품 개수를 작게 표시)
-    filter.querySelector("ul").innerHTML = CATEGORIES.map(function (c) {
+    // 카테고리 버튼 만들기 (작품 개수는 자동으로 계산)
+    list.innerHTML = CATEGORIES.map(function (c) {
       return (
         '<li><button type="button" data-category="' + c.id + '" aria-pressed="false">' +
           c.label + "<sup>" + countFor(c.id) + "</sup>" +
         "</button></li>"
       );
     }).join("");
+    list.appendChild(indicator);
 
     var current = currentFromHash();
     var switching = false;
     setActive(current);
     render(current);
+
+    window.addEventListener("resize", moveIndicator);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
 
     filter.addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-category]");
@@ -135,10 +234,10 @@
         window.history.replaceState(null, "", url);
       }
 
-      // 목록이 화면 위로 지나갔다면 목록 시작 위치로 부드럽게 이동
       var section = document.getElementById("works");
-      if (section && section.getBoundingClientRect().top < 0) {
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (section && filter.getBoundingClientRect().top <= parseFloat(getComputedStyle(root).getPropertyValue("--header-h")) + 1) {
+        var top = section.getBoundingClientRect().top + window.scrollY + (document.querySelector(".works-head") ? document.querySelector(".works-head").offsetHeight : 0) - 70;
+        window.scrollTo({ top: top, behavior: reduceMotion ? "auto" : "smooth" });
       }
 
       switching = true;
@@ -147,7 +246,7 @@
         grid.classList.remove("is-leaving");
         render(current);
         switching = false;
-      }, 260);
+      }, reduceMotion ? 0 : 280);
     });
 
     window.addEventListener("hashchange", function () {
@@ -179,7 +278,7 @@
     for (var j = 0; j < playButtons.length; j++) {
       playButtons[j].addEventListener("click", function () {
         loadVideo();
-        player.scrollIntoView({ behavior: "smooth", block: "center" });
+        player.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
       });
     }
   }
@@ -213,7 +312,41 @@
   var toTop = document.querySelector("[data-to-top]");
   if (toTop) {
     toTop.addEventListener("click", function () {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     });
+  }
+
+  /* ---------- 마우스를 따라오는 커서 (마우스가 있는 기기에서만) ---------- */
+  if (finePointer && !reduceMotion) {
+    var cursor = document.createElement("div");
+    cursor.className = "cursor is-hidden";
+    cursor.setAttribute("aria-hidden", "true");
+    cursor.innerHTML = '<span class="cursor-ring">VIEW</span>';
+    document.body.appendChild(cursor);
+    root.classList.add("has-cursor");
+
+    var mx = -100, my = -100, cx = -100, cy = -100;
+
+    document.addEventListener("mousemove", function (e) {
+      mx = e.clientX;
+      my = e.clientY;
+      cursor.classList.remove("is-hidden");
+      var t = e.target;
+      var view = t.closest && t.closest("[data-cursor='view']");
+      var link = !view && t.closest && t.closest("a, button");
+      cursor.classList.toggle("is-view", !!view);
+      cursor.classList.toggle("is-link", !!link);
+    });
+
+    document.addEventListener("mouseleave", function () {
+      cursor.classList.add("is-hidden");
+    });
+
+    (function loop() {
+      cx += (mx - cx) * 0.18;
+      cy += (my - cy) * 0.18;
+      cursor.style.transform = "translate3d(" + cx + "px," + cy + "px,0)";
+      window.requestAnimationFrame(loop);
+    })();
   }
 })();

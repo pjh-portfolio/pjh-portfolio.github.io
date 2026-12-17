@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="is-entering">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,35 +11,69 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="page-curtain" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="wrap">
       <a class="site-name" href="index.html">PARK JUNG HYUK</a>
-      <span class="label site-label">PORTFOLIO</span>
+      <span class="label site-label"><span class="dot" aria-hidden="true"></span>PORTFOLIO</span>
     </div>
   </header>
 
   <main>
-    <section class="hero">
+    <!-- 메인 타이틀 -->
+    <section class="hero grain">
       <div class="wrap">
-        <p class="label hero-top">VISUAL DESIGN</p>
-        <h1 class="hero-title">
-          <span class="reveal-mask"><span>PORTFOLIO</span></span>
+        <div class="hero-top">
+          <p class="label hero-kicker"><span class="dot" aria-hidden="true"></span>VISUAL DESIGN</p>
+          <div class="hero-marks" aria-hidden="true">
+            <span class="cross"></span>
+            <span class="rule"></span>
+            <span class="cross"></span>
+          </div>
+        </div>
+
+        <h1 class="hero-title" data-fit data-fit-max="420" aria-label="PORTFOLIO">
+          <span class="word" data-fit-inner aria-hidden="true"><span class="ch"><span style="--i:0">P</span></span><span class="ch"><span style="--i:1">O</span></span><span class="ch"><span style="--i:2">R</span></span><span class="ch"><span style="--i:3">T</span></span><span class="ch"><span style="--i:4">F</span></span><span class="ch"><span style="--i:5">O</span></span><span class="ch"><span style="--i:6">L</span></span><span class="ch"><span style="--i:7">I</span></span><span class="ch"><span style="--i:8">O</span></span></span>
         </h1>
+
         <div class="hero-bottom">
-          <p class="hero-fields">3D / AI / Motion Graphics / Digital Compositing</p>
-          <p class="hero-count">
-            <span class="label">SELECTED WORKS</span>
-            <strong id="total-count"></strong>
-          </p>
+          <p class="hero-fields">3D <span class="sep">/</span> AI <span class="sep">/</span> Motion Graphics <span class="sep">/</span> Digital Compositing</p>
+          <a class="label scroll-cue" href="#works">SCROLL<span class="bar" aria-hidden="true"></span></a>
         </div>
       </div>
     </section>
 
-    <section class="works-section" id="works">
+    <!-- 흐르는 띠 (카테고리 이름) -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span class="marquee-item">3D<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+          <span class="marquee-item is-outline">AI<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+          <span class="marquee-item">MOTION GRAPHICS<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+          <span class="marquee-item is-outline">DIGITAL COMPOSITING<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+        </div>
+        <div class="marquee-group">
+          <span class="marquee-item">3D<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+          <span class="marquee-item is-outline">AI<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+          <span class="marquee-item">MOTION GRAPHICS<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+          <span class="marquee-item is-outline">DIGITAL COMPOSITING<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 작품 목록 -->
+    <section class="works-section grain" id="works">
+      <div class="wrap">
+        <div class="works-head">
+          <h2 class="works-heading">SELECTED<br><span class="outline">WORKS</span></h2>
+          <div class="hero-marks works-note" aria-hidden="true"><span class="cross"></span><span class="rule"></span><span class="cross"></span></div>
+        </div>
+      </div>
+
       <nav class="filter" id="filter" aria-label="작품 카테고리">
         <div class="wrap">
-          <ul></ul>
+          <ul class="filter-list"></ul>
           <span class="label filter-status" id="filter-status" aria-live="polite"></span>
         </div>
       </nav>
@@ -52,14 +86,17 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer grain">
     <div class="wrap">
-      <p class="label footer-name">© PARK JUNG HYUK</p>
-      <p class="label footer-role">VISUAL DESIGN</p>
-      <button class="label to-top" type="button" data-to-top>
-        BACK TO TOP
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
-      </button>
+      <p class="footer-mark" data-fit data-fit-max="320" aria-hidden="true"><span data-fit-inner>PARK JUNG HYUK</span></p>
+      <div class="footer-row">
+        <p class="label footer-name">© PARK JUNG HYUK</p>
+        <p class="label footer-role"><span class="dot" aria-hidden="true"></span>VISUAL DESIGN</p>
+        <button class="label to-top" type="button" data-to-top>
+          BACK TO TOP
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
     </div>
   </footer>
 
