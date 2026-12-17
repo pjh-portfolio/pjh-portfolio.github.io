@@ -446,8 +446,8 @@ button {
 .work-meta {
   position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 0 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 16px;
   align-items: start;
   padding-top: 20px;
   margin-top: 20px;
@@ -466,10 +466,6 @@ button {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.8s var(--ease-out);
-}
-
-.work-meta .num {
-  padding-top: 5px;
 }
 
 .work-title {
@@ -1063,7 +1059,7 @@ button {
   }
 
   .work-meta {
-    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .work-cat {

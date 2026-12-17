@@ -17,9 +17,6 @@
     });
   }
 
-  function pad2(n) {
-    return n < 10 ? "0" + n : String(n);
-  }
 
   function categoryLabel(id) {
     if (!hasData) return "";
@@ -38,7 +35,7 @@
     var statusEl = document.getElementById("filter-status");
     var totalEl = document.getElementById("total-count");
 
-    if (totalEl) totalEl.textContent = pad2(PROJECTS.length);
+    if (totalEl) totalEl.textContent = String(PROJECTS.length);
 
     function countFor(id) {
       if (id === "all") return PROJECTS.length;
@@ -46,7 +43,6 @@
     }
 
     function workHtml(p) {
-      var number = pad2(PROJECTS.indexOf(p) + 1);
       return (
         '<article class="work">' +
           '<a href="' + escapeHtml(p.page) + '">' +
@@ -55,7 +51,6 @@
               '<span class="work-arrow">' + ARROW_UP_RIGHT + "</span>" +
             "</div>" +
             '<div class="work-meta">' +
-              '<span class="num">' + number + "</span>" +
               "<div>" +
                 '<h2 class="work-title">' + escapeHtml(p.title) + "</h2>" +
                 '<p class="work-type">' + escapeHtml(p.type) + "</p>" +
@@ -92,9 +87,7 @@
           escapeHtml(categoryLabel(categoryId)) + "</span></p>";
 
       if (statusEl) {
-        statusEl.textContent = list.length
-          ? "SHOWING " + pad2(list.length) + " / " + pad2(PROJECTS.length)
-          : "SHOWING 00 / " + pad2(PROJECTS.length);
+        statusEl.textContent = "SHOWING " + list.length + " / " + PROJECTS.length;
       }
 
       revealCards();
@@ -118,7 +111,7 @@
     filter.querySelector("ul").innerHTML = CATEGORIES.map(function (c) {
       return (
         '<li><button type="button" data-category="' + c.id + '" aria-pressed="false">' +
-          c.label + "<sup>" + pad2(countFor(c.id)) + "</sup>" +
+          c.label + "<sup>" + countFor(c.id) + "</sup>" +
         "</button></li>"
       );
     }).join("");
