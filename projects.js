@@ -69,6 +69,17 @@ const PROJECTS = [
     page: "disco-girl.html",
     youtube: "",
     embed: ""
+  },
+  {
+    id: "vector",
+    title: "VECTOR",
+    titleKo: "",
+    category: "animation",
+    type: "Game Trailer Animation",
+    thumbnail: "images/vector-thumbnail.webp",
+    page: "vector.html",
+    youtube: "https://www.youtube.com/watch?v=VknfMpiEXTc",
+    embed: "https://www.youtube.com/embed/VknfMpiEXTc"
   }
 ];
 

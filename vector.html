@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko" class="is-entering">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VECTOR — PARK JUNG HYUK</title>
+  <meta name="description" content="VECTOR — Game Trailer Animation">
+  <meta name="theme-color" content="#101010">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=20261217d">
+</head>
+<body data-project="vector">
+  <div class="page-curtain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-name" href="index.html">PARK JUNG HYUK</a>
+      <span class="label site-label"><span class="dot" aria-hidden="true"></span>PORTFOLIO</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="detail-top grain">
+      <div class="wrap">
+
+        <!-- 1. 작품 목록으로 돌아가기 -->
+        <div class="detail-nav">
+          <a class="back-link" href="index.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+            BACK TO WORKS
+          </a>
+          <p class="label breadcrumb"><a href="index.html">WORKS</a><span class="cross" aria-hidden="true"></span><a href="index.html#animation">ANIMATION</a></p>
+        </div>
+
+        <!-- 2~3. 작품 제목 / 카테고리 / 유형 -->
+        <header class="detail-head">
+          <h1 class="detail-title"><span class="mask"><span>VECTOR</span></span></h1>
+          <div class="detail-sub">
+            <p class="detail-title-ko"></p>
+            <ul class="detail-info">
+              <li><span class="label">CATEGORY</span><span class="value">ANIMATION</span></li>
+              <li><span class="label">TYPE</span><span class="value">Game Trailer Animation</span></li>
+              <li><span class="label">VIDEO</span><a class="value" href="https://www.youtube.com/watch?v=VknfMpiEXTc" target="_blank" rel="noopener noreferrer">YouTube <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li>
+            </ul>
+          </div>
+        </header>
+      </div>
+    </section>
+
+    <!-- 4~6. 대표 썸네일 → 재생 버튼을 누르면 유튜브 플레이어로 전환 -->
+    <section class="detail-media grain">
+      <div class="wrap">
+        <div class="player" data-embed="https://www.youtube.com/embed/VknfMpiEXTc" data-title="VECTOR">
+          <img src="images/vector-thumbnail.webp" alt="VECTOR 대표 이미지">
+          <button class="play-button" type="button" data-play>
+            <span class="play-badge">
+              <span class="play-icon" aria-hidden="true"></span>
+              <span class="play-text">PLAY FILM</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="detail-actions">
+          <div class="buttons">
+            <button class="btn btn--solid" type="button" data-play>WATCH VIDEO</button>
+            <a class="btn" href="https://www.youtube.com/watch?v=VknfMpiEXTc" target="_blank" rel="noopener noreferrer">WATCH ON YOUTUBE <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+          <span class="label">16 : 9</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 작품 설명 -->
+    <section class="detail-content grain">
+      <div class="wrap">
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="dot" aria-hidden="true"></span>ABOUT THE WORK</h2>
+          <p class="detail-text">VECTOR는 게임 트레일러 형식으로 구성한 약 1분 길이의 애니메이션 작품입니다. 정장 차림의 사람들이 무채색의 거대한 공간을 줄지어 걷고 벽면 스크린에 커다란 얼굴이 떠오르는 획일적인 분위기로 시작해, 한 인물의 실루엣이 화면이 깨지는 글리치 효과와 함께 등장하면서 흐름이 전환됩니다. 이후 붉은 화면으로 가득 찬 복도를 달리고, 건물 사이를 뛰어넘고, 주황빛 블록 도시와 푸른 데이터 공간을 가로지르는 장면이 빠른 컷 전환으로 이어집니다. 장면마다 강하게 바뀌는 색감과 색수차·노이즈 같은 글리치 연출로 속도감과 긴장감을 쌓아 가며, 마지막에 VECTOR 로고가 등장하며 마무리됩니다.</p>
+        </div>
+
+        <!--
+          추가 정보 넣는 방법: 이 안내 주석의 시작·끝 표시를 지우면 아래 예시가 화면에 나타납니다.
+          사용 프로그램(TOOLS), 담당 역할(ROLE), 제작 과정(PROCESS) 등을 같은 형식으로 여러 개 추가할 수 있습니다.
+
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="dot"></span>TOOLS</h2>
+          <p class="detail-text">내용을 입력하세요.</p>
+        </div>
+
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="dot"></span>PROCESS</h2>
+          <div class="detail-text">
+            <img src="images/파일이름.webp" alt="설명">
+          </div>
+        </div>
+        -->
+
+        <!-- 이전 / 다음 작품 (projects.js 목록 순서대로 자동 생성) -->
+        <nav class="work-pager" id="work-pager" aria-label="다른 작품"></nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer grain">
+    <div class="wrap">
+      <p class="footer-mark" data-fit data-fit-max="320" aria-hidden="true"><span data-fit-inner>PARK JUNG HYUK</span></p>
+      <div class="footer-row">
+        <p class="label footer-name">© PARK JUNG HYUK</p>
+        <p class="label footer-role"><span class="dot" aria-hidden="true"></span>VISUAL DESIGN</p>
+        <button class="label to-top" type="button" data-to-top>
+          BACK TO TOP
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="projects.js?v=20261217e"></script>
+  <script src="script.js?v=20261217d"></script>
+</body>
+</html>
