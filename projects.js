@@ -80,6 +80,18 @@ const PROJECTS = [
     page: "vector.html",
     youtube: "https://www.youtube.com/watch?v=VknfMpiEXTc",
     embed: "https://www.youtube.com/embed/VknfMpiEXTc"
+  },
+  {
+    // 이미지 작품이라 영상 링크가 없습니다
+    id: "aether",
+    title: "AETHER",
+    titleKo: "에테르",
+    category: "3d",
+    type: "3D Hard Surface Modeling",
+    thumbnail: "images/aether-main.webp",
+    page: "aether.html",
+    youtube: "",
+    embed: ""
   }
 ];
 
