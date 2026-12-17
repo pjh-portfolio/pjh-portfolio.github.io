@@ -351,38 +351,4 @@
       window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     });
   }
-
-  /* ---------- 마우스를 따라오는 커서 (마우스가 있는 기기에서만) ---------- */
-  if (finePointer && !reduceMotion) {
-    var cursor = document.createElement("div");
-    cursor.className = "cursor is-hidden";
-    cursor.setAttribute("aria-hidden", "true");
-    cursor.innerHTML = '<span class="cursor-ring"></span>';
-    document.body.appendChild(cursor);
-    root.classList.add("has-cursor");
-
-    var mx = -100, my = -100, cx = -100, cy = -100;
-
-    document.addEventListener("mousemove", function (e) {
-      mx = e.clientX;
-      my = e.clientY;
-      cursor.classList.remove("is-hidden");
-      var t = e.target;
-      var view = t.closest && t.closest("[data-cursor='view']");
-      var link = !view && t.closest && t.closest("a, button");
-      cursor.classList.toggle("is-view", !!view);
-      cursor.classList.toggle("is-link", !!link);
-    });
-
-    document.addEventListener("mouseleave", function () {
-      cursor.classList.add("is-hidden");
-    });
-
-    (function loop() {
-      cx += (mx - cx) * 0.18;
-      cy += (my - cy) * 0.18;
-      cursor.style.transform = "translate3d(" + cx + "px," + cy + "px,0)";
-      window.requestAnimationFrame(loop);
-    })();
-  }
 })();
