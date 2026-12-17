@@ -9,7 +9,7 @@
      목록 순서가 곧 메인 페이지(ALL)에 표시되는 순서입니다.
 
   category 값은 아래 네 가지 중 하나만 사용하세요.
-  "3d" / "ai" / "motion-graphics" / "digital-compositing"
+  "3d" / "animation" / "motion-graphics" / "digital-compositing"
   (ALL은 자동으로 전체 작품을 보여 줍니다.)
 */
 
@@ -29,7 +29,7 @@ const PROJECTS = [
     id: "catch-ball",
     title: "Catch ball",
     titleKo: "캐치볼",
-    category: "ai",
+    category: "animation",
     type: "AI Animated Short Film",
     thumbnail: "images/catch-ball.webp",
     page: "catch-ball.html",
@@ -75,7 +75,7 @@ const PROJECTS = [
 const CATEGORIES = [
   { id: "all", label: "ALL" },
   { id: "3d", label: "3D" },
-  { id: "ai", label: "AI" },
+  { id: "animation", label: "ANIMATION" },
   { id: "motion-graphics", label: "MOTION GRAPHICS" },
   { id: "digital-compositing", label: "DIGITAL COMPOSITING" }
 ];
