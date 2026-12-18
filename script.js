@@ -324,23 +324,46 @@
   var projectId = document.body.getAttribute("data-project");
 
   if (pager && hasData && projectId) {
-    var idx = -1;
+    // 현재 작품이 속한 카테고리의 작품만 (projects.js 목록 순서 그대로) 모아서 이동 순서로 사용합니다.
+    var current = null;
     for (var k = 0; k < PROJECTS.length; k++) {
-      if (PROJECTS[k].id === projectId) idx = k;
+      if (PROJECTS[k].id === projectId) current = PROJECTS[k];
     }
 
-    if (idx > -1 && PROJECTS.length > 1) {
-      var prev = PROJECTS[(idx - 1 + PROJECTS.length) % PROJECTS.length];
-      var next = PROJECTS[(idx + 1) % PROJECTS.length];
-      pager.innerHTML =
-        '<a class="pager-link pager-link--prev" href="' + escapeHtml(prev.page) + '">' +
-          '<span class="label">PREV WORK</span>' +
-          '<span class="pager-title">' + ARROW_LEFT + escapeHtml(prev.title) + "</span>" +
-        "</a>" +
-        '<a class="pager-link pager-link--next" href="' + escapeHtml(next.page) + '">' +
-          '<span class="label">NEXT WORK</span>' +
-          '<span class="pager-title">' + escapeHtml(next.title) + ARROW_RIGHT + "</span>" +
-        "</a>";
+    var group = [];
+    if (current) {
+      for (var g = 0; g < PROJECTS.length; g++) {
+        if (PROJECTS[g].category === current.category) group.push(PROJECTS[g]);
+      }
+    }
+
+    // 카테고리에 작품이 하나뿐이면 이전·다음 영역을 비워 둡니다 (CSS에서 자동으로 숨김).
+    if (current && group.length > 1) {
+      var pos = group.indexOf(current);
+      var prev = pos > 0 ? group[pos - 1] : null;
+      var next = pos < group.length - 1 ? group[pos + 1] : null;
+
+      var prevHtml = prev
+        ? '<a class="pager-link pager-link--prev" href="' + escapeHtml(prev.page) + '">' +
+            '<span class="label">PREV WORK</span>' +
+            '<span class="pager-title">' + ARROW_LEFT + escapeHtml(prev.title) + "</span>" +
+          "</a>"
+        : '<span class="pager-link pager-link--prev is-disabled" aria-disabled="true">' +
+            '<span class="label">PREV WORK</span>' +
+            '<span class="pager-title">' + ARROW_LEFT + "</span>" +
+          "</span>";
+
+      var nextHtml = next
+        ? '<a class="pager-link pager-link--next" href="' + escapeHtml(next.page) + '">' +
+            '<span class="label">NEXT WORK</span>' +
+            '<span class="pager-title">' + escapeHtml(next.title) + ARROW_RIGHT + "</span>" +
+          "</a>"
+        : '<span class="pager-link pager-link--next is-disabled" aria-disabled="true">' +
+            '<span class="label">NEXT WORK</span>' +
+            '<span class="pager-title">' + ARROW_RIGHT + "</span>" +
+          "</span>";
+
+      pager.innerHTML = prevHtml + nextHtml;
     }
   }
 

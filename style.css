@@ -1123,7 +1123,7 @@ button {
 }
 
 .detail-text {
-  grid-column: 5 / -1;
+  grid-column: 6 / -1;
   margin: 0;
   max-width: 860px;
   font-size: clamp(17px, 1.55vw, 23px);
@@ -1191,6 +1191,13 @@ button {
 
 .pager-link--prev:hover svg {
   transform: translateX(-8px);
+}
+
+/* 카테고리의 처음·마지막 작품: 이동할 작품이 없는 쪽은 흐리게 비활성화 */
+.pager-link.is-disabled {
+  opacity: 0.28;
+  cursor: default;
+  pointer-events: none;
 }
 
 /* ---------- Footer ---------- */
