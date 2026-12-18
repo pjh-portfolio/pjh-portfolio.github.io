@@ -179,9 +179,11 @@
     }
 
     function workHtml(p) {
+      // 카테고리를 고른 상태에서 작품을 누르면 그 카테고리를 주소에 남겨, 상세 페이지의 이전·다음 기준으로 씁니다. (ALL은 표시 없음)
+      var from = current && current !== "all" ? "?from=" + encodeURIComponent(current) : "";
       return (
         '<article class="work">' +
-          '<a href="' + escapeHtml(p.page) + '">' +
+          '<a href="' + escapeHtml(p.page + from) + '">' +
             '<div class="work-thumb">' +
               '<img src="' + escapeHtml(p.thumbnail) + '" alt="' + escapeHtml(p.title) + ' 썸네일" loading="lazy">' +
               '<span class="corner corner--tl" aria-hidden="true"></span>' +
@@ -324,27 +326,42 @@
   var projectId = document.body.getAttribute("data-project");
 
   if (pager && hasData && projectId) {
-    // 현재 작품이 속한 카테고리의 작품만 (projects.js 목록 순서 그대로) 모아서 이동 순서로 사용합니다.
-    var current = null;
+    var currentWork = null;
     for (var k = 0; k < PROJECTS.length; k++) {
-      if (PROJECTS[k].id === projectId) current = PROJECTS[k];
+      if (PROJECTS[k].id === projectId) currentWork = PROJECTS[k];
     }
 
+    // 목록에서 작품을 누르기 직전에 선택했던 카테고리 (주소의 ?from= 값). 없거나 맞지 않으면 ALL 기준.
+    var fromCat = "all";
+    var fromMatch = /[?&]from=([^&#]+)/.exec(window.location.search);
+    if (fromMatch && currentWork) {
+      var wanted = decodeURIComponent(fromMatch[1]).toLowerCase();
+      var known = typeof CATEGORIES !== "undefined" && CATEGORIES.some(function (c) { return c.id === wanted; });
+      if (known && wanted !== "all" && currentWork.category === wanted) fromCat = wanted;
+    }
+    var fromQuery = fromCat === "all" ? "" : "?from=" + encodeURIComponent(fromCat);
+
+    // 작품 목록으로 돌아가는 링크도 처음 선택했던 카테고리로
+    var listHref = "index.html" + (fromCat === "all" ? "" : "#" + fromCat);
+    var backLinks = document.querySelectorAll(".back-link, .breadcrumb a[href='index.html']");
+    for (var bl = 0; bl < backLinks.length; bl++) backLinks[bl].setAttribute("href", listHref);
+
+    // 선택한 카테고리의 작품만 (projects.js 목록 순서 그대로) 모아서 이동 순서로 사용
     var group = [];
-    if (current) {
+    if (currentWork) {
       for (var g = 0; g < PROJECTS.length; g++) {
-        if (PROJECTS[g].category === current.category) group.push(PROJECTS[g]);
+        if (fromCat === "all" || PROJECTS[g].category === fromCat) group.push(PROJECTS[g]);
       }
     }
 
-    // 카테고리에 작품이 하나뿐이면 이전·다음 영역을 비워 둡니다 (CSS에서 자동으로 숨김).
-    if (current && group.length > 1) {
-      var pos = group.indexOf(current);
+    // 기준 목록에 작품이 하나뿐이면 이전·다음 영역을 비워 둡니다 (CSS에서 자동으로 숨김).
+    if (currentWork && group.length > 1) {
+      var pos = group.indexOf(currentWork);
       var prev = pos > 0 ? group[pos - 1] : null;
       var next = pos < group.length - 1 ? group[pos + 1] : null;
 
       var prevHtml = prev
-        ? '<a class="pager-link pager-link--prev" href="' + escapeHtml(prev.page) + '">' +
+        ? '<a class="pager-link pager-link--prev" href="' + escapeHtml(prev.page + fromQuery) + '">' +
             '<span class="label">PREV WORK</span>' +
             '<span class="pager-title">' + ARROW_LEFT + escapeHtml(prev.title) + "</span>" +
           "</a>"
@@ -354,7 +371,7 @@
           "</span>";
 
       var nextHtml = next
-        ? '<a class="pager-link pager-link--next" href="' + escapeHtml(next.page) + '">' +
+        ? '<a class="pager-link pager-link--next" href="' + escapeHtml(next.page + fromQuery) + '">' +
             '<span class="label">NEXT WORK</span>' +
             '<span class="pager-title">' + escapeHtml(next.title) + ARROW_RIGHT + "</span>" +
           "</a>"
