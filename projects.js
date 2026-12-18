@@ -128,6 +128,17 @@ const PROJECTS = [
     page: "pendulum-rig.html",
     youtube: "https://youtu.be/qtgU6HX4W_0",
     embed: "https://www.youtube.com/embed/qtgU6HX4W_0"
+  },
+  {
+    id: "home-run-ball",
+    title: "홈런볼",
+    titleKo: "",
+    category: "motion-graphics",
+    type: "2D Motion Graphics",
+    thumbnail: "images/home-run-ball-thumbnail.webp",
+    page: "home-run-ball.html",
+    youtube: "https://youtu.be/1D9hRMghst8",
+    embed: "https://www.youtube.com/embed/1D9hRMghst8"
   }
 ];
 
