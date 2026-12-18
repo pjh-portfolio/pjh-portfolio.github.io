@@ -849,6 +849,10 @@ button {
 .detail-title .mask {
   display: block;
   overflow: hidden;
+  /* 줄 높이(0.86)보다 높이 올라가는 한글·둥근 글자 윗부분이 잘리지 않도록 위쪽에도 여유를 두고,
+     같은 만큼 음수 여백으로 당겨서 제목 위치와 크기는 그대로 유지 */
+  padding-top: 0.2em;
+  margin-top: -0.2em;
   padding-bottom: 0.06em;
   margin-bottom: -0.06em;
 }
