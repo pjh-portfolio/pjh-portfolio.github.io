@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko" class="is-entering">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ball Rig Animation — PARK JUNG HYUK</title>
+  <meta name="description" content="Ball Rig Animation — 3D Animation">
+  <meta name="theme-color" content="#101010">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=20261218a">
+</head>
+<body data-project="ball-rig">
+  <div class="page-curtain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-name" href="index.html">PARK JUNG HYUK</a>
+      <span class="label site-label"><span class="dot" aria-hidden="true"></span>PORTFOLIO</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="detail-top grain">
+      <div class="wrap">
+
+        <!-- 1. 작품 목록으로 돌아가기 -->
+        <div class="detail-nav">
+          <a class="back-link" href="index.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>
+            BACK TO WORKS
+          </a>
+          <p class="label breadcrumb"><a href="index.html">WORKS</a><span class="cross" aria-hidden="true"></span><a href="index.html#3d">3D</a></p>
+        </div>
+
+        <!-- 2~3. 작품 제목 / 카테고리 / 유형 -->
+        <header class="detail-head">
+          <h1 class="detail-title"><span class="mask"><span>Ball Rig Animation</span></span></h1>
+          <div class="detail-sub">
+            <p class="detail-title-ko"></p>
+            <ul class="detail-info">
+              <li><span class="label">CATEGORY</span><span class="value">3D</span></li>
+              <li><span class="label">TYPE</span><span class="value">3D Animation</span></li>
+              <li><span class="label">VIDEO</span><a class="value" href="https://youtu.be/bgNTnQF2j3Y" target="_blank" rel="noopener noreferrer">YouTube <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li>
+            </ul>
+          </div>
+        </header>
+      </div>
+    </section>
+
+    <!-- 4~6. 대표 썸네일 → 재생 버튼을 누르면 유튜브 플레이어로 전환 -->
+    <section class="detail-media grain">
+      <div class="wrap">
+        <div class="player" data-embed="https://www.youtube.com/embed/bgNTnQF2j3Y" data-title="Ball Rig Animation">
+          <img src="images/ball-rig-thumbnail.webp" alt="Ball Rig Animation 대표 이미지">
+          <button class="play-button" type="button" data-play>
+            <span class="play-badge">
+              <span class="play-icon" aria-hidden="true"></span>
+              <span class="play-text">PLAY FILM</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="detail-actions">
+          <div class="buttons">
+            <button class="btn btn--solid" type="button" data-play>WATCH VIDEO</button>
+            <a class="btn" href="https://youtu.be/bgNTnQF2j3Y" target="_blank" rel="noopener noreferrer">WATCH ON YOUTUBE <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+          <span class="label">16 : 9</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 작품 설명 -->
+    <section class="detail-content grain">
+      <div class="wrap">
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="dot" aria-hidden="true"></span>ABOUT THE WORK</h2>
+          <p class="detail-text">대학교 1학년 때 Ball Rig를 활용하여 제작한 기초 3D 애니메이션 작품입니다. 다리가 달린 공 캐릭터가 벽 사이를 오르고, 턱 위를 걸어가 상자 위로 뛰어오르는 동작을 담았습니다. 캐릭터의 움직임과 무게감, 타이밍 등을 표현하며 애니메이션의 기본 원리를 익히기 위해 제작했습니다.</p>
+        </div>
+
+        <!--
+          추가 정보 넣는 방법: 이 안내 주석의 시작·끝 표시를 지우면 아래 예시가 화면에 나타납니다.
+          사용 프로그램(TOOLS), 담당 역할(ROLE), 제작 과정(PROCESS) 등을 같은 형식으로 여러 개 추가할 수 있습니다.
+
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="dot"></span>TOOLS</h2>
+          <p class="detail-text">내용을 입력하세요.</p>
+        </div>
+
+        <div class="detail-body">
+          <h2 class="detail-label label"><span class="dot"></span>PROCESS</h2>
+          <div class="detail-text">
+            <img src="images/파일이름.webp" alt="설명">
+          </div>
+        </div>
+        -->
+
+        <!-- 이전 / 다음 작품 (projects.js 목록 순서대로 자동 생성) -->
+        <nav class="work-pager" id="work-pager" aria-label="다른 작품"></nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer grain">
+    <div class="wrap">
+      <p class="footer-mark" data-fit data-fit-max="320" aria-hidden="true"><span data-fit-inner>PARK JUNG HYUK</span></p>
+      <div class="footer-row">
+        <p class="label footer-name">© PARK JUNG HYUK</p>
+        <p class="label footer-role"><span class="dot" aria-hidden="true"></span>VISUAL DESIGN</p>
+        <button class="label to-top" type="button" data-to-top>
+          BACK TO TOP
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="projects.js?v=20261218a"></script>
+  <script src="script.js?v=20261217h"></script>
+</body>
+</html>

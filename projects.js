@@ -92,6 +92,42 @@ const PROJECTS = [
     page: "aether.html",
     youtube: "",
     embed: ""
+  },
+  {
+    // 대학교 1학년 작품 — 최근 작품 뒤에 배치 (이미지 작품이라 영상 링크 없음)
+    id: "chainsaw-man",
+    title: "CHAINSAW MAN",
+    titleKo: "",
+    category: "3d",
+    type: "3D Character Modeling",
+    thumbnail: "images/chainsaw-man-thumbnail.webp",
+    page: "chainsaw-man.html",
+    youtube: "",
+    embed: ""
+  },
+  {
+    // 대학교 1학년 작품
+    id: "ball-rig",
+    title: "Ball Rig Animation",
+    titleKo: "",
+    category: "3d",
+    type: "3D Animation",
+    thumbnail: "images/ball-rig-thumbnail.webp",
+    page: "ball-rig.html",
+    youtube: "https://youtu.be/bgNTnQF2j3Y",
+    embed: "https://www.youtube.com/embed/bgNTnQF2j3Y"
+  },
+  {
+    // 대학교 1학년 작품
+    id: "pendulum-rig",
+    title: "Pendulum Rig Animation",
+    titleKo: "",
+    category: "3d",
+    type: "3D Animation",
+    thumbnail: "images/pendulum-rig-thumbnail.webp",
+    page: "pendulum-rig.html",
+    youtube: "https://youtu.be/qtgU6HX4W_0",
+    embed: "https://www.youtube.com/embed/qtgU6HX4W_0"
   }
 ];
 

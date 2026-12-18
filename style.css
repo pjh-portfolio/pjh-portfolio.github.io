@@ -1571,3 +1571,14 @@ button {
   height: 100%;
   object-fit: contain;
 }
+
+/* 세로형 이미지를 원본 비율 그대로, 머리·발이 잘리지 않게 가운데 배치 (CHAINSAW MAN) */
+.figure--portrait .figure-frame {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.figure--portrait .figure-frame img {
+  width: 100%;
+  height: auto;
+}
