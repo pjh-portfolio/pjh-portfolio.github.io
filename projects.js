@@ -88,10 +88,21 @@ const PROJECTS = [
     titleKo: "에테르",
     category: "3d",
     type: "3D Hard Surface Modeling",
-    thumbnail: "images/aether-main.webp",
+    thumbnail: "images/aether-main.webp?v=20261223",
     page: "aether.html",
     youtube: "",
     embed: ""
+  },
+  {
+    id: "lady-justice",
+    title: "LADY JUSTICE",
+    titleKo: "",
+    category: "3d",
+    type: "3D Character Modeling",
+    thumbnail: "images/lady-justice-thumbnail.webp",
+    page: "lady-justice.html",
+    youtube: "https://youtu.be/FlNYOYqGDiA",
+    embed: "https://www.youtube.com/embed/FlNYOYqGDiA"
   },
   {
     // 대학교 1학년 작품 — 최근 작품 뒤에 배치 (이미지 작품이라 영상 링크 없음)
