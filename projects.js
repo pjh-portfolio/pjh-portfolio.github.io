@@ -78,8 +78,8 @@ const PROJECTS = [
     type: "Game Trailer Animation",
     thumbnail: "images/vector-thumbnail.webp",
     page: "vector.html",
-    youtube: "https://www.youtube.com/watch?v=VknfMpiEXTc",
-    embed: "https://www.youtube.com/embed/VknfMpiEXTc"
+    youtube: "https://www.youtube.com/watch?v=byYW5ROLdJU",
+    embed: "https://www.youtube.com/embed/byYW5ROLdJU"
   },
   {
     // 이미지 작품이라 영상 링크가 없습니다
@@ -125,8 +125,8 @@ const PROJECTS = [
     type: "3D Animation",
     thumbnail: "images/ball-rig-thumbnail.webp",
     page: "ball-rig.html",
-    youtube: "https://youtu.be/bgNTnQF2j3Y",
-    embed: "https://www.youtube.com/embed/bgNTnQF2j3Y"
+    youtube: "https://youtu.be/0B8wfTYe47s",
+    embed: "https://www.youtube.com/embed/0B8wfTYe47s"
   },
   {
     // 대학교 1학년 작품
@@ -137,8 +137,8 @@ const PROJECTS = [
     type: "3D Animation",
     thumbnail: "images/pendulum-rig-thumbnail.webp",
     page: "pendulum-rig.html",
-    youtube: "https://youtu.be/qtgU6HX4W_0",
-    embed: "https://www.youtube.com/embed/qtgU6HX4W_0"
+    youtube: "https://youtu.be/3jPzaPsefBc",
+    embed: "https://www.youtube.com/embed/3jPzaPsefBc"
   },
   {
     id: "home-run-ball",
@@ -148,8 +148,8 @@ const PROJECTS = [
     type: "2D Motion Graphics",
     thumbnail: "images/home-run-ball-thumbnail.webp",
     page: "home-run-ball.html",
-    youtube: "https://youtu.be/1D9hRMghst8",
-    embed: "https://www.youtube.com/embed/1D9hRMghst8"
+    youtube: "https://www.youtube.com/watch?v=LZJeOLjqfaM",
+    embed: "https://www.youtube.com/embed/LZJeOLjqfaM"
   }
 ];
 
