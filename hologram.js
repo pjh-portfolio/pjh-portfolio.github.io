@@ -3,7 +3,6 @@
    - 타이틀 오른쪽(모바일은 타이틀 위) 빈 공간의 크기를 재서 글자와 겹치지 않게 그립니다.
    - 마우스와 상관없이 항상 천천히 회전합니다.
    - 모션 감소 설정이면 마우스 반응 없이 더 느리게만 회전합니다 (마퀴와 같은 방식).
-     주소 뒤에 ?motion=full 을 붙여 한 번 열면 그 브라우저에서는 설정과 상관없이 전체 모션으로 보입니다. (?motion=auto 로 해제)
    - 처음 접속하면 intro.js가 이 캔버스로 인트로를 그린 뒤, 메인 자리에서 처음부터 다시 형성합니다. (window.PJH_HOLO) */
 (function () {
   "use strict";
@@ -15,16 +14,8 @@
   if (!ctx) return;
 
   var mm = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : function () { return false; };
-  var reduce = mm("(prefers-reduced-motion: reduce)") && !fullMotion();
-  function fullMotion() {
-    var q = /[?&]motion=(full|auto)\b/.exec(window.location.search), saved = null;
-    try {
-      if (q && q[1] === "full") window.localStorage.setItem("pjh-motion", "full");
-      if (q && q[1] === "auto") window.localStorage.removeItem("pjh-motion");
-      saved = window.localStorage.getItem("pjh-motion");
-    } catch (e) {}
-    return q ? q[1] === "full" : saved === "full";
-  }
+  var reduce = mm("(prefers-reduced-motion: reduce)") &&
+    document.documentElement.getAttribute("data-motion") !== "full";  // index.html <head> 참고
   var finePointer = mm("(hover: hover) and (pointer: fine)");
 
   var BLUE = "64,123,255";    // 사이트 포인트 컬러 (#407bff)

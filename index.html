@@ -9,17 +9,24 @@
   <link rel="preload" href="fonts/s-core-dream-7extrabold.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css?v=20261231d">
-  <link rel="stylesheet" href="intro.css?v=20261231g">
+  <link rel="stylesheet" href="intro.css?v=20261231h">
   <script>
     /* 이번 방문(탭)에서 처음 들어왔을 때만 인트로를 실행합니다.
-       새로고침하거나 작품 상세 페이지에서 돌아온 경우에는 실행하지 않습니다. */
+       새로고침하거나 작품 상세 페이지에서 돌아온 경우에는 실행하지 않습니다.
+       확인용 주소: index.html?motion=full 로 열면 인트로가 항상 나오고, 그 브라우저에서는
+       PC의 애니메이션 효과가 꺼져 있어도 전체 모션으로 보입니다. (?motion=auto 로 열면 해제) */
     (function () {
       try {
         var d = document.documentElement;
+        var motion = (/[?&]motion=(full|auto)\b/.exec(location.search) || [])[1];
+        if (motion === "full") localStorage.setItem("pjh-motion", "full");
+        if (motion === "auto") localStorage.removeItem("pjh-motion");
+        if (localStorage.getItem("pjh-motion") === "full") d.setAttribute("data-motion", "full");
+        if (motion) history.replaceState(null, "", location.pathname + location.hash);
         var fromSite = document.referrer && document.referrer.indexOf(location.origin + "/") === 0;
         var seen = sessionStorage.getItem("pjh-intro-seen");
         sessionStorage.setItem("pjh-intro-seen", "1");
-        if (seen || fromSite) return;
+        if (!motion && (seen || fromSite)) return;
         d.classList.add("intro-on", "intro-lock");
         d.classList.remove("is-entering");
         ["orbitron-500.woff2", "rajdhani-500.woff2", "s-core-dream-6bold.woff", "s-core-dream-5medium.woff", "s-core-dream-4regular.woff"].forEach(function (f) {
@@ -116,7 +123,7 @@
 
   <script src="projects.js?v=20261223b"></script>
   <script src="script.js?v=20261218d"></script>
-  <script src="hologram.js?v=20261231g"></script>
-  <script src="intro.js?v=20261231g" onerror="document.documentElement.classList.remove('intro-on', 'intro-lock')"></script>
+  <script src="hologram.js?v=20261231h"></script>
+  <script src="intro.js?v=20261231h" onerror="document.documentElement.classList.remove('intro-on', 'intro-lock')"></script>
 </body>
 </html>
