@@ -138,7 +138,7 @@
       var sx = left ? -1 : 1, sy = upper ? -1 : 1;
       var px, py, ex, ey, mx, my, lx, ly;
       // 세로로 긴 화면에서는 패널의 위·아래 변에 연결
-      var vert = stacked || home.x - rr * 0.6 < b[0].r + 30;
+      var vert = stacked || home.x - rr * 0.51 < b[0].r + 26;
       if (vert) {
         var ang = wide || !stacked ? 0.95 : 0.6;
         px = home.x + sx * Math.cos(ang) * rr; py = home.y + sy * Math.sin(ang) * rr;
