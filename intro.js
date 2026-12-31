@@ -100,6 +100,7 @@
     var gapW = b[1].l - b[0].r;
     var stacked = gapW < 160;  // 모바일: 위 두 칸 / 홀로그램 / 아래 두 칸
     var ctaH = cta.offsetHeight;
+    var scale = parseFloat(getComputedStyle(intro).getPropertyValue("--scale")) || 1;  // intro.css의 전체 크기
     var reach, i, n;
 
     // 중심에서 가장 가까운 패널 모서리까지의 거리
@@ -116,7 +117,7 @@
       home.y = top + (end - top - ctaH) / 2;
     } else {
       var mid = (b[0].b + b[2].t) / 2;
-      reach = Math.min((H - ctaH - 16) / 2, Math.max(393, W * 0.205));
+      reach = Math.min((H - ctaH - 16) / 2, Math.max(393, W * 0.205)) * scale;
       for (n = 0; n < 4; n++) {
         home.y = clamp(mid - ctaH * 0.3, reach + 6, H - reach - ctaH - 6);
         reach = Math.min(reach, room(home.x, home.y) - 12);
