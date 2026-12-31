@@ -11,6 +11,10 @@
 .intro-on main,
 .intro-on .site-footer,
 .intro-on footer { visibility: hidden; }
+/* 숨어 있는 동안 등장 애니메이션이 먼저 끝나지 않도록 멈춰 두고, 클릭한 뒤에 처음부터 재생 */
+.intro-on .hero-kicker,
+.intro-on .hero-title .ch > span,
+.intro-on .hero-bottom { animation: none; }
 
 /* ---------- 무대 ---------- */
 .intro {
