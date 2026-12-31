@@ -1,0 +1,310 @@
+/* 홀로그램 인트로 전용 스타일 (index.html에서만 불러옵니다)
+   Orbitron · Rajdhani는 .intro 안에서만 쓰고, 나머지 화면은 S-Core Dream 그대로입니다. */
+@font-face { font-family: "Orbitron"; src: url("fonts/orbitron-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: fallback; }
+@font-face { font-family: "Orbitron"; src: url("fonts/orbitron-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: fallback; }
+@font-face { font-family: "Rajdhani"; src: url("fonts/rajdhani-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: fallback; }
+@font-face { font-family: "Rajdhani"; src: url("fonts/rajdhani-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: fallback; }
+
+/* ---------- 인트로가 떠 있는 동안 메인 화면은 숨김 (자리 계산은 가능) ---------- */
+.intro-on { overflow: hidden; background: var(--bg); }
+.intro-on .site-header,
+.intro-on main,
+.intro-on .site-footer,
+.intro-on footer { visibility: hidden; }
+
+/* ---------- 무대 ---------- */
+.intro {
+  --hud: 64, 123, 255;
+  --hud-text: #f2f6ff;
+  --hud-sub: #a9b9d8;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  color: var(--hud-text);
+  font-family: "Rajdhani", "Arial Narrow", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.intro-bg {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+}
+
+.intro-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  background-size: 180px 180px;
+  opacity: 0.05;
+}
+
+.intro-stage {
+  position: relative;
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  justify-content: space-between;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 64px var(--pad) 48px;
+  grid-template-columns: repeat(2, clamp(264px, 23.5vw, 324px));
+  row-gap: clamp(28px, 11vh, 150px);
+}
+
+.hero-holo.is-staged { z-index: 1; will-change: transform; }
+
+.intro-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.intro-lines path { fill: none; stroke: rgba(var(--hud), 0.75); stroke-width: 1; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.intro-lines circle { fill: #96bcff; opacity: 0; }
+
+/* ---------- 스테이터스 패널 ---------- */
+.intro-panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 16px;
+  min-width: 0;
+}
+
+.intro-panel-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(160deg, rgba(var(--hud), 0.12), rgba(var(--hud), 0.035) 60%);
+}
+
+.intro-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.intro-frame path { fill: none; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.intro-frame .edge { stroke: rgba(var(--hud), 0.42); stroke-width: 1; }
+.intro-frame .corner { stroke: #7ea8ff; stroke-width: 1.6; stroke-dasharray: none; opacity: 0; }
+
+.intro-head, .intro-skill, .intro-info > div { position: relative; opacity: 0; }
+
+.intro-title {
+  margin: 0;
+  font-family: "Orbitron", "Arial", sans-serif;
+  font-weight: 700;
+  font-size: clamp(14px, 1.16vw, 16.5px);
+  line-height: 22px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.intro-skill { margin-top: 6px; }
+
+.intro-row { display: flex; align-items: flex-end; justify-content: space-between; height: 42px; }
+
+.intro-key {
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hud-sub);
+}
+
+.intro-row .intro-key { padding-bottom: 3px; white-space: nowrap; }
+
+/* 숫자마다 칸 너비를 고정해서 올라가는 동안 흔들리지 않음 */
+.intro-percent {
+  display: flex;
+  font-family: "Orbitron", "Arial", sans-serif;
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 40px;
+}
+
+.intro-percent i { display: block; width: 0.86em; text-align: center; font-style: normal; }
+.intro-percent i:last-child { width: auto; margin-left: 0.12em; font-size: 0.56em; line-height: 47px; color: #96b9ff; }
+
+.intro-gauge { position: relative; height: 5px; margin-top: 8px; background: rgba(var(--hud), 0.2); }
+.intro-gauge span { position: absolute; inset: 0; background: linear-gradient(90deg, #2f63dd, #6c9bff); transform: scaleX(0); transform-origin: left; }
+/* 10% 간격 눈금 */
+.intro-gauge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--bg) calc(10% - 2px) 10%);
+}
+
+.intro-info { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 16px; margin-top: 14px; min-height: 78px; }
+.intro-tools { margin: 1px 0 0; padding: 0; list-style: none; font-weight: 500; font-size: 17px; line-height: 20px; }
+.intro-count { margin: 0; font-weight: 600; font-size: 28px; line-height: 30px; text-align: right; }
+.intro-info > div:last-child .intro-key { text-align: right; margin-right: -0.14em; }
+
+/* ---------- 홀로그램 버튼 · CLICK TO ENTER ---------- */
+.intro-enter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.intro.is-formed .intro-enter { cursor: pointer; }
+.intro-enter:focus { outline: none; }
+.intro-enter:focus-visible { outline: 1px solid rgba(150, 188, 255, 0.8); outline-offset: 4px; }
+
+.intro-cta {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  font-family: "Orbitron", "Arial", sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.intro-cta span { transition: color 0.4s; animation: intro-breathe 3.6s ease-in-out infinite; display: block; }
+.intro-enter:hover .intro-cta span { color: #a9c6ff; }
+@keyframes intro-breathe { 50% { opacity: 0.62; } }
+
+.intro-skip {
+  position: fixed;
+  top: 12px;
+  right: max(calc(var(--pad) - 14px), calc((100vw - var(--max)) / 2 + var(--pad) - 14px));
+  z-index: 4;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: #c3cfe6;
+  font: 500 16px/20px "Rajdhani", "Arial Narrow", Arial, sans-serif;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.intro-skip:hover { color: #fff; }
+.intro-skip:focus-visible { outline: 1px solid rgba(150, 188, 255, 0.8); outline-offset: -4px; }
+.intro.is-leaving { pointer-events: none; overflow: hidden; }
+
+/* ---------- 모바일·태블릿: 위 두 칸 / 홀로그램 / 아래 두 칸 ---------- */
+@media (max-width: 900px) {
+  .intro-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(186px, 1fr) auto;
+    align-content: stretch;
+    column-gap: 10px;
+    row-gap: 0;
+    padding: 54px max(14px, calc((100% - 640px) / 2)) max(14px, env(safe-area-inset-bottom));
+  }
+  .intro-panel { padding: 11px 12px 9px; }
+  .intro-panel:nth-of-type(n + 3) { grid-row: 3; }
+  .intro-title { font-size: clamp(11.5px, 3.35vw, 15px); line-height: 17px; letter-spacing: 0.05em; white-space: normal; }
+  .intro-panel:nth-of-type(n + 3) .intro-title { min-height: 34px; }
+  .intro-skill { margin-top: 0; }
+  .intro-row { height: 30px; }
+  .intro-key { font-size: 13px; line-height: 16px; letter-spacing: 0.08em; }
+  .intro-percent { font-size: 23px; line-height: 27px; }
+  .intro-percent i:last-child { line-height: 31px; }
+  .intro-gauge { height: 4px; margin-top: 5px; }
+  /* PROJECTS는 TOOLS와 같은 줄 오른쪽에 두고, 도구 이름이 패널 폭 전체를 쓰게 함 */
+  .intro-info { display: block; margin-top: 8px; min-height: 68px; }
+  .intro-info > div:last-child { position: absolute; top: 0; right: 0; display: flex; gap: 6px; }
+  .intro-info > div:last-child .intro-key { margin-right: 0; }
+  .intro-tools { font-size: clamp(14px, 3.75vw, 16px); line-height: 17px; letter-spacing: -0.01em; }
+  .intro-count { font-size: 18px; line-height: 16px; }
+  .intro-cta { font-size: 13px; padding: 8px 16px; }
+  .intro-skip { top: 5px; right: 4px; }
+}
+
+@media (max-width: 345px) {
+  .intro-stage { column-gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .intro-panel { padding: 9px 9px 7px; }
+  .intro-info > div:last-child { gap: 4px; }
+  .intro-key { font-size: 12.5px; letter-spacing: 0.03em; }
+  .intro-percent { font-size: 20px; }
+  .intro-tools { font-size: 14px; letter-spacing: -0.02em; }
+}
+
+/* 세로가 아주 낮은 화면(휴대폰 가로 모드 등) */
+@media (min-width: 640px) and (max-height: 520px) {
+  .intro-stage { grid-template-columns: repeat(2, clamp(200px, 30vw, 270px)); grid-template-rows: auto auto; justify-content: space-between; align-content: center; row-gap: 10px; padding: 44px var(--pad) 10px; }
+  .intro-panel { padding: 8px 12px 6px; }
+  .intro-panel:nth-of-type(n + 3) { grid-row: auto; }
+  .intro-panel:nth-of-type(n) .intro-title { min-height: 0; }
+  .intro-title { font-size: 12px; line-height: 16px; white-space: nowrap; letter-spacing: 0.03em; }
+  .intro-skill { margin-top: 0; }
+  .intro-row { height: 26px; }
+  .intro-percent { font-size: 21px; line-height: 24px; }
+  .intro-percent i:last-child { line-height: 28px; }
+  .intro-gauge { height: 4px; margin-top: 3px; }
+  .intro-info { display: block; margin-top: 5px; min-height: 0; }
+  .intro-info > div:last-child { position: absolute; top: 0; right: 0; display: flex; gap: 6px; }
+  .intro-info > div:last-child .intro-key { margin-right: 0; }
+  .intro-count { font-size: 18px; line-height: 16px; }
+  .intro-tools { font-size: 14px; line-height: 15px; }
+  .intro-cta { padding: 4px 12px; font-size: 12px; }
+}
+
+/* ---------- 클릭 후: 메인 화면 글자가 순서대로 등장 (S-Core Dream) ---------- */
+.intro-leave .site-header .site-name,
+.intro-leave .site-header .site-label { opacity: 0; animation: fade-up 0.5s var(--ease-out) 0.55s forwards; }
+.intro-leave .hero-kicker { animation: fade-up 0.5s var(--ease-out) 0.7s both; }
+.intro-leave .hero-title .ch > span { animation: letter-in 0.6s var(--ease-out) both; animation-delay: calc(0.95s + var(--i) * 0.03s); }
+.intro-leave .hero-bottom { animation: fade-up 0.5s var(--ease-out) 1.15s both; }
+.intro-leave .marquee,
+.intro-leave .works-section { opacity: 0; animation: intro-fade 0.5s ease 1.22s forwards; }
+
+@keyframes intro-fade { to { opacity: 1; } }
+
+/* 모션 감소 설정: 글자가 이동하지 않고 제자리에서 차례로 나타남 */
+@media (prefers-reduced-motion: reduce) {
+  .intro-cta span { animation: none !important; }
+  .intro-leave .site-header .site-name,
+  .intro-leave .site-header .site-label,
+  .intro-leave .hero-kicker,
+  .intro-leave .hero-title .ch > span,
+  .intro-leave .hero-bottom,
+  .intro-leave .marquee,
+  .intro-leave .works-section { opacity: 0; transform: none; animation-name: intro-fade !important; animation-duration: 0.5s !important; animation-fill-mode: forwards !important; }
+  .intro-leave .site-header .site-name,
+  .intro-leave .site-header .site-label { animation-delay: 0.55s !important; }
+  .intro-leave .hero-kicker { animation-delay: 0.7s !important; }
+  .intro-leave .hero-title .ch > span { animation-delay: calc(0.95s + var(--i) * 0.03s) !important; }
+  .intro-leave .hero-bottom { animation-delay: 1.15s !important; }
+  .intro-leave .marquee,
+  .intro-leave .works-section { animation-delay: 1.15s !important; }
+}
+
+/* SKIP INTRO: 순서 없이 바로 보임 */
+.intro-skipped .site-header .site-name,
+.intro-skipped .site-header .site-label,
+.intro-skipped .hero-kicker,
+.intro-skipped .hero-title .ch > span,
+.intro-skipped .hero-bottom,
+.intro-skipped .marquee { opacity: 1 !important; transform: none; animation-delay: 0s !important; }
+.intro-skipped .hero-kicker,
+.intro-skipped .hero-title .ch > span,
+.intro-skipped .hero-bottom { animation: none !important; }

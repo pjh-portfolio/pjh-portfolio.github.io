@@ -1609,30 +1609,3 @@ button {
     margin-top: clamp(250px, 72vw, 380px);
   }
 }
-
-/* 처음 접속 시 인트로 순서: HUD 켜짐 → 이름·VISUAL DESIGN → PORTFOLIO */
-.has-intro .site-header .site-name,
-.has-intro .site-header .site-label {
-  opacity: 0;
-  animation: fade-up 0.6s var(--ease-out) 0.5s forwards;
-}
-
-.has-intro .hero-kicker {
-  animation-duration: 0.6s;
-  animation-delay: 0.6s;
-}
-
-.has-intro .hero-title .ch > span {
-  animation-duration: 0.6s;
-  animation-delay: calc(0.9s + var(--i) * 0.045s);
-}
-
-.has-intro .hero-bottom {
-  animation-duration: 0.7s;
-  animation-delay: 1.25s;
-}
-
-.has-intro .marquee {
-  opacity: 0;
-  animation: fade-up 0.7s var(--ease-out) 1.35s forwards;
-}

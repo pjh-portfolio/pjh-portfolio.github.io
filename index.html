@@ -8,18 +8,29 @@
   <meta name="theme-color" content="#101010">
   <link rel="preload" href="fonts/s-core-dream-7extrabold.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=20261231c">
+  <link rel="stylesheet" href="style.css?v=20261231d">
+  <link rel="stylesheet" href="intro.css?v=20261231d">
   <script>
-    /* 이번 방문에서 처음 메인에 들어왔을 때만 홀로그램 인트로를 재생합니다 */
+    /* 이번 방문(탭)에서 처음 들어왔을 때만 인트로를 실행합니다.
+       새로고침하거나 작품 상세 페이지에서 돌아온 경우에는 실행하지 않습니다. */
     (function () {
       try {
         var d = document.documentElement;
-        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!reduce && !sessionStorage.getItem("pjh-intro")) {
-          sessionStorage.setItem("pjh-intro", "1");
-          d.classList.add("has-intro");
-          d.classList.remove("is-entering");
-        }
+        var fromSite = document.referrer && document.referrer.indexOf(location.origin + "/") === 0;
+        var seen = sessionStorage.getItem("pjh-intro-seen");
+        sessionStorage.setItem("pjh-intro-seen", "1");
+        if (seen || fromSite) return;
+        d.classList.add("intro-on");
+        d.classList.remove("is-entering");
+        ["orbitron-700", "orbitron-500", "rajdhani-600", "rajdhani-500"].forEach(function (f) {
+          var l = document.createElement("link");
+          l.rel = "preload"; l.as = "font"; l.type = "font/woff2"; l.crossOrigin = "anonymous"; l.href = "fonts/" + f + ".woff2";
+          document.head.appendChild(l);
+        });
+        /* 인트로 파일을 불러오지 못하면 메인 화면을 바로 보여 줍니다 */
+        window.setTimeout(function () {
+          if (!d.hasAttribute("data-intro-ready")) d.classList.remove("intro-on");
+        }, 4000);
       } catch (e) {}
     })();
   </script>
@@ -105,6 +116,7 @@
 
   <script src="projects.js?v=20261223b"></script>
   <script src="script.js?v=20261218d"></script>
-  <script src="hologram.js?v=20261231c"></script>
+  <script src="hologram.js?v=20261231d"></script>
+  <script src="intro.js?v=20261231d" onerror="document.documentElement.classList.remove('intro-on')"></script>
 </body>
 </html>
