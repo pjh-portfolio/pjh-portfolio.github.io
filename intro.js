@@ -1,7 +1,8 @@
 /* 홀로그램 인트로 (처음 접속했을 때 한 번)
-   홀로그램 조립 → 원형 HUD → 스테이터스 4개 → 역량 게이지 → 클릭 대기 → 홀로그램이 메인 자리로 이동
+   홀로그램 형성 → 원형 HUD → 스테이터스 4개 → 역량 게이지 → 클릭 대기
+   → (클릭) 홀로그램이 화면 밖까지 확장되며 소멸 → 어두운 화면 → PORTFOLIO → 오른쪽 홀로그램 재형성 → 나머지 요소
    - 실행 여부는 index.html <head>의 짧은 스크립트가 정하고, html에 intro-on 클래스를 붙입니다.
-   - 홀로그램은 hologram.js의 캔버스를 그대로 씁니다. (새로 만들지 않으므로 회전이 끊기지 않음)
+   - 홀로그램은 hologram.js가 그립니다.
    - PROJECTS 숫자는 projects.js의 작품 목록에서 자동으로 셉니다. */
 (function () {
   "use strict";
@@ -10,7 +11,7 @@
   if (!root.classList.contains("intro-on")) return;
 
   var holo = window.PJH_HOLO;
-  if (!holo || typeof PROJECTS === "undefined") { root.classList.remove("intro-on"); return; }
+  if (!holo || typeof PROJECTS === "undefined") { root.classList.remove("intro-on", "intro-lock"); return; }
   root.setAttribute("data-intro-ready", "");
 
   /* ---------- 스테이터스 내용: 수치와 도구는 여기서 바꿉니다 (level은 0~100) ---------- */
@@ -21,11 +22,21 @@
     { id: "digital-compositing", title: "DIGITAL COMPOSITING", level: 20, tools: ["Nuke", "Maya (Lighting)", "Photoshop"] }
   ];
 
+  /* ---------- 시간 (초): 속도를 바꾸려면 여기만 고치면 됩니다 ---------- */
+  var FORMED = 1.5;                       // 홀로그램 형성 완료 (이때부터 클릭 가능)
+  var PANEL = 1.3, STEP = 0.17;           // 첫 스테이터스 시작 시각, 스테이터스 사이의 시간차
+  var CTA = 3.4, DONE = 3.95;             // CLICK TO ENTER 등장, 등장 완료
+  var REACT = 0.15, FLY = 0.7;            // 클릭 반응, 홀로그램이 화면 밖으로 모두 나가는 시각
+  var DARK = 0.2;                         // 어두운 화면
+  var TITLE = 0.5, REFORM = 0.8, REST = 0.35;  // PORTFOLIO, 오른쪽 홀로그램, 나머지 요소
+
   var REACH = holo.reach;
   var reduce = holo.reduce;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function out(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function expo(t) { t = clamp(t, 0, 1); return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+  function back(t) { t = clamp(t, 0, 1) - 1; return 1 + 2.3 * t * t * t + 1.3 * t * t; }
   function inOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function count(id) { return PROJECTS.filter(function (p) { return p.category === id; }).length; }
 
@@ -38,22 +49,20 @@
     '<div class="intro-bg"></div>' +
     '<div class="intro-stage">' +
       '<svg class="intro-lines" aria-hidden="true">' +
-        STATUS.map(function () { return '<path pathLength="1"/><circle r="2.2"/>'; }).join("") +
+        STATUS.map(function () { return '<g><path class="wire" pathLength="1"/><path class="glint" pathLength="1"/><circle r="2.6"/></g>'; }).join("") +
       "</svg>" +
       STATUS.map(function (s) {
         return '<section class="intro-panel" aria-label="' + s.title + '">' +
           '<div class="intro-panel-bg"></div>' +
           '<svg class="intro-frame" aria-hidden="true"><path class="edge" pathLength="1"/><path class="edge" pathLength="1"/><path class="corner"/></svg>' +
-          '<div class="intro-head"><h2 class="intro-title">' + s.title + "</h2></div>" +
-          '<div class="intro-skill">' +
-            '<div class="intro-row"><p class="intro-key">SKILL LEVEL</p>' +
-              '<div class="intro-percent" aria-hidden="true"><i></i><i>0</i><i>%</i></div></div>' +
-            '<div class="intro-gauge" role="meter" aria-label="SKILL LEVEL" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.level + '"><span></span></div>' +
-          "</div>" +
+          '<h2 class="intro-title">' + s.title + "</h2>" +
+          '<div class="intro-row"><p class="intro-key">SKILL LEVEL</p>' +
+            '<div class="intro-percent" aria-hidden="true"><i></i><i>0</i><i>%</i></div></div>' +
+          '<div class="intro-gauge" role="meter" aria-label="SKILL LEVEL" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.level + '"><b></b><span></span></div>' +
           '<div class="intro-info">' +
             '<div><p class="intro-key">TOOLS</p><ul class="intro-tools">' +
               s.tools.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>" +
-            '<div><p class="intro-key">PROJECTS</p><p class="intro-count">' + count(s.id) + "</p></div>" +
+            '<div class="intro-projects"><p class="intro-key">PROJECTS</p><p class="intro-count">' + count(s.id) + "</p></div>" +
           "</div>" +
         "</section>";
       }).join("") +
@@ -63,41 +72,55 @@
   document.body.appendChild(intro);
 
   function $(sel, el) { return (el || intro).querySelector(sel); }
+  function all(sel, el) { return Array.prototype.slice.call((el || intro).querySelectorAll(sel)); }
   var stage = $(".intro-stage"), bg = $(".intro-bg"), svg = $(".intro-lines");
   var enterBtn = $(".intro-enter"), cta = $(".intro-cta"), skipBtn = $(".intro-skip");
-  var links = svg.querySelectorAll("path"), dots = svg.querySelectorAll("circle");
-  var panels = Array.prototype.map.call(intro.querySelectorAll(".intro-panel"), function (el, i) {
-    var info = el.querySelectorAll(".intro-info > div"), digits = el.querySelectorAll(".intro-percent i");
+  var links = all("g", svg).map(function (g) { return { g: g, wire: $(".wire", g), glint: $(".glint", g), dot: $("circle", g) }; });
+  var panels = all(".intro-panel").map(function (el, i) {
+    var digits = all(".intro-percent i", el);
     return {
-      el: el, data: STATUS[i], shown: -1,
-      fill: $(".intro-panel-bg", el), frame: $(".intro-frame", el), edges: el.querySelectorAll(".edge"), corner: $(".corner", el),
-      head: $(".intro-head", el), skill: $(".intro-skill", el), gauge: $(".intro-gauge span", el),
-      tens: digits[0], ones: digits[1], tools: info[0], projects: info[1]
+      el: el, data: STATUS[i], shown: -1, side: i % 2 ? 1 : -1, row: i < 2 ? -1 : 1,
+      fill: $(".intro-panel-bg", el), edges: all(".edge", el), corner: $(".corner", el),
+      title: $(".intro-title", el), label: $(".intro-row .intro-key", el), percent: $(".intro-percent", el),
+      track: $(".intro-gauge", el), gauge: $(".intro-gauge span", el), glow: $(".intro-gauge b", el),
+      tens: digits[0], ones: digits[1],
+      info: [$(".intro-info .intro-key", el)].concat(all(".intro-tools li", el)), projects: $(".intro-projects", el)
     };
   });
 
-  /* ---------- 배치: 패널 사이 빈 공간에 맞춰 홀로그램 크기와 연결선을 계산 ---------- */
+  /* ---------- 배치: 패널과 겹치지 않는 가장 큰 원을 구해 홀로그램 크기와 연결선을 정함 ---------- */
   var home = { x: 0, y: 0, r: 100 };
 
   function layout() {
-    var s = stage.getBoundingClientRect();
+    var W = stage.clientWidth, H = stage.clientHeight;
     var b = panels.map(function (p) {
-      var q = p.el.getBoundingClientRect();
-      return { l: q.left - s.left, t: q.top - s.top, r: q.right - s.left, b: q.bottom - s.top, w: q.width, h: q.height };
+      var e = p.el;
+      return { l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight, w: e.offsetWidth, h: e.offsetHeight };
     });
     var gapW = b[1].l - b[0].r;
     var stacked = gapW < 160;  // 모바일: 위 두 칸 / 홀로그램 / 아래 두 칸
     var ctaH = cta.offsetHeight;
-    var reach, i;
+    var reach, i, n;
 
-    home.x = s.width / 2;
+    // 중심에서 가장 가까운 패널 모서리까지의 거리
+    function room(x, y) {
+      return Math.min.apply(null, b.map(function (q) {
+        return Math.hypot(Math.max(q.l - x, 0, x - q.r), Math.max(q.t - y, 0, y - q.b));
+      }));
+    }
+
+    home.x = W / 2;
     if (stacked) {
       var top = Math.max(b[0].b, b[1].b), end = Math.min(b[2].t, b[3].t);
-      reach = Math.min((end - top - ctaH - 14) / 2, s.width * 0.4, 190);
+      reach = Math.min((end - top - ctaH - 10) / 2, W * 0.49, 250);
       home.y = top + (end - top - ctaH) / 2;
     } else {
-      reach = Math.min((gapW - 88) / 2, (s.height - 76 - ctaH) / 2, 262);
-      home.y = Math.max((b[0].t + b[2].b) / 2 - ctaH * 0.35, reach + 24);
+      var mid = (b[0].b + b[2].t) / 2;
+      reach = Math.min((H - ctaH - 16) / 2, Math.max(393, W * 0.205));
+      for (n = 0; n < 4; n++) {
+        home.y = clamp(mid - ctaH * 0.3, reach + 6, H - reach - ctaH - 6);
+        reach = Math.min(reach, room(home.x, home.y) - 12);
+      }
     }
     reach = Math.max(reach, 56);
     home.r = reach / REACH;
@@ -108,31 +131,43 @@
 
     // 연결선이 CLICK TO ENTER 글자를 지나지 않도록, 폭이 좁으면 바깥쪽으로 돌려서 연결
     var wide = home.x - cta.offsetWidth / 2 - (b[2].l + b[2].w / 2) > 12;
+    var rr = home.r * 1.31;
 
     for (i = 0; i < 4; i++) {
       var q = b[i], left = i % 2 === 0, upper = i < 2;
       var sx = left ? -1 : 1, sy = upper ? -1 : 1;
-      var ang = stacked && wide ? 0.95 : 0.6;
-      var px = home.x + sx * Math.cos(ang) * home.r * 1.31, py = home.y + sy * Math.sin(ang) * home.r * 1.31;
-      var ex, ey, mx, my, lx, ly;
-      if (stacked) {
-        ex = left ? q.l + q.w * (wide ? 0.5 : 0.14) : q.r - q.w * (wide ? 0.5 : 0.14);
+      var px, py, ex, ey, mx, my, lx, ly;
+      // 세로로 긴 화면에서는 패널의 위·아래 변에 연결
+      var vert = stacked || home.x - rr * 0.6 < b[0].r + 30;
+      if (vert) {
+        var ang = wide || !stacked ? 0.95 : 0.6;
+        px = home.x + sx * Math.cos(ang) * rr; py = home.y + sy * Math.sin(ang) * rr;
+        ex = left ? q.l + q.w * (wide || !stacked ? 0.5 : 0.1) : q.r - q.w * (wide || !stacked ? 0.5 : 0.1);
         ey = upper ? q.b : q.t;
         lx = ex - q.l; ly = upper ? q.h : 0;
         mx = ex; my = upper ? Math.max(ey + 4, py - Math.abs(px - ex)) : Math.min(ey - 4, py + Math.abs(px - ex));
       } else {
         ex = left ? q.r : q.l;
-        ey = q.t + q.h * (upper ? 0.62 : 0.38);
+        ey = q.t + q.h * (upper ? 0.52 : 0.4);
         lx = left ? q.w : 0; ly = ey - q.t;
-        my = ey; mx = px + sx * Math.min(Math.abs(py - ey), Math.abs(px - ex) - 10);
+        // 원 위의 점에서 사선으로 나와 패널까지 수평으로 이어짐
+        var sin = clamp((Math.abs(ey - home.y) - Math.min(34, rr * 0.12)) / rr, 0.1, 0.86);
+        py = home.y + sy * sin * rr;
+        px = home.x + sx * Math.sqrt(1 - sin * sin) * rr;
+        my = ey; mx = px + sx * Math.min(Math.abs(py - ey), Math.max(0, Math.abs(px - ex) - 10));
       }
-      links[i].setAttribute("d", "M" + [px, py].map(fix) + "L" + [mx, my].map(fix) + "L" + [ex, ey].map(fix));
-      dots[i].setAttribute("cx", fix(px));
-      dots[i].setAttribute("cy", fix(py));
+      var path = "M" + [px, py].map(fix) + "L" + [mx, my].map(fix) + "L" + [ex, ey].map(fix);
+      links[i].wire.setAttribute("d", path);
+      links[i].glint.setAttribute("d", path);
+      links[i].dot.setAttribute("cx", fix(px));
+      links[i].dot.setAttribute("cy", fix(py));
+      panels[i].lx = lx; panels[i].ly = ly;
+      panels[i].dx = q.l + q.w / 2 - home.x; panels[i].dy = q.t + q.h / 2 - home.y;
+      panels[i].el.style.transformOrigin = fix(lx) + "px " + fix(ly) + "px";
 
       // 프레임은 연결선이 닿은 곳에서 양쪽으로 그려짐
       var w = q.w, h = q.h, A, B;
-      if (stacked) {
+      if (vert) {
         var oy = h - ly;
         A = [[lx, ly], [0, ly], [0, oy], [lx, oy]];
         B = [[lx, ly], [w, ly], [w, oy], [lx, oy]];
@@ -143,26 +178,26 @@
       }
       panels[i].edges[0].setAttribute("d", poly(A));
       panels[i].edges[1].setAttribute("d", poly(B));
-      var c = 12;
+      var c = Math.round(w * 0.042);
       panels[i].corner.setAttribute("d",
         poly([[0, c], [0, 0], [c, 0]]) + poly([[w - c, 0], [w, 0], [w, c]]) +
         poly([[w, h - c], [w, h], [w - c, h]]) + poly([[c, h], [0, h], [0, h - c]]));
     }
-
-    holo.resize(Math.max(home.r, holo.target().r));
+    svg.style.transformOrigin = fix(home.x) + "px " + fix(home.y) + "px";
     if (!leaving) holo.place(home.x, home.y, home.r);
   }
   function fix(n) { return Math.round(n * 10) / 10; }
   function poly(pts) { return "M" + pts.map(function (p) { return fix(p[0]) + " " + fix(p[1]); }).join("L"); }
 
-  /* ---------- 등장 타임라인 (초) ---------- */
-  var FORMED = 1.5, DONE = 4.6;
+  /* ---------- 등장 ---------- */
   var t = 0, last = 0, done = false;
-  var leaving = false, u = 0, fadeOnly = false;
+  var leaving = false, u = 0;
+  var mouse = { x: 0, y: 0, cx: 0, cy: 0 };  // 스테이터스가 마우스에 따라 조금 움직이는 정도
 
-  function show(el, k, dy) {
+  // 홀로그램 쪽에서 바깥으로 미끄러지며 나타남
+  function show(el, k, dx, dy) {
     el.style.opacity = k;
-    if (!reduce) el.style.transform = k < 1 ? "translateY(" + ((1 - k) * (dy || 8)).toFixed(1) + "px)" : "none";
+    if (!reduce) el.style.transform = k < 1 ? "translate(" + ((1 - k) * (dx || 0)).toFixed(1) + "px," + ((1 - k) * (dy || 0)).toFixed(1) + "px)" : "none";
   }
 
   function setPercent(p, v) {
@@ -173,105 +208,195 @@
   }
 
   function timeline() {
-    holo.build(t);                                        // 0~1.5초: 홀로그램 조립
-    if (t >= FORMED) intro.classList.add("is-formed");    // 이때부터 클릭 가능
+    holo.build(Math.min(t, FORMED));                      // 와이어 → 원형 HUD
+    if (t >= FORMED) { intro.classList.add("is-formed"); holo.build(null); }
 
     panels.forEach(function (p, i) {
-      var s = 1.5 + i * 0.2;                              // 1.5~2.5초: 연결선 → 프레임 → 제목
-      links[i].style.strokeDashoffset = 1 - out((t - s) / 0.3);
-      dots[i].style.opacity = out((t - s) / 0.15);
-      var f = out((t - s - 0.18) / 0.35);
+      var s = t - PANEL - i * STEP, L = links[i];
+      // 연결선이 빠르게 뻗어 나감
+      L.dot.style.opacity = out(s / 0.1);
+      L.wire.style.strokeDashoffset = 1 - expo(s / 0.3);
+      // 외곽 프레임이 그려지면서 패널이 바깥쪽으로 펼쳐짐
+      var f = inOut((s - 0.12) / 0.4), e = back((s - 0.12) / 0.55);
       p.edges[0].style.strokeDashoffset = p.edges[1].style.strokeDashoffset = 1 - f;
-      p.corner.style.opacity = out((t - s - 0.4) / 0.2);
-      p.fill.style.opacity = out((t - s - 0.3) / 0.35);
-      show(p.head, out((t - s - 0.32) / 0.3));
-      show(p.skill, out((t - s - 0.42) / 0.3));
+      p.corner.style.opacity = out((s - 0.4) / 0.2);
+      p.open = reduce ? 1 : s < 0.12 ? 0.4 : 0.4 + 0.6 * e;
+      // 배경은 켜질 때 한 번 밝았다가 안정됨
+      p.fill.style.opacity = out((s - 0.2) / 0.2) * (1 - 0.45 * out((s - 0.45) / 0.6));
+      // 제목: 가려진 상태에서 드러남
+      var k = expo((s - 0.36) / 0.5);
+      p.title.style.opacity = k > 0 ? 1 : 0;
+      p.title.style.clipPath = k < 1 ? "inset(-10% " + ((1 - k) * 100).toFixed(1) + "% -10% 0)" : "none";
+      show(p.label, out((s - 0.5) / 0.3), -p.side * 14);
+      show(p.percent, out((s - 0.5) / 0.25), 0, 14);
+      p.track.style.opacity = out((s - 0.52) / 0.25);
 
-      var g = inOut((t - 2.5) / 1);                       // 2.5~3.5초: 0% → 설정값
+      // 0% → 설정값, 게이지가 차오르는 동안 파랗게 빛남
+      var g = out((s - 0.62) / 0.95), v = p.data.level / 100 * g;
       setPercent(p, Math.round(p.data.level * g));
-      p.gauge.style.transform = "scaleX(" + (p.data.level / 100 * g).toFixed(4) + ")";
+      p.gauge.style.transform = "scaleX(" + v.toFixed(4) + ")";
+      p.glow.style.transform = "scaleX(" + v.toFixed(4) + ")";
+      p.glow.style.opacity = g <= 0 ? 0 : 0.3 + 0.7 * Math.pow(1 - clamp((s - 1.2) / 0.7, 0, 1), 1.5);
 
-      show(p.tools, out((t - 3.5 - i * 0.06) / 0.35));    // 3.5초~: TOOLS → PROJECTS
-      show(p.projects, out((t - 3.72 - i * 0.06) / 0.35));
+      // TOOLS → 도구 이름 하나씩 → PROJECTS
+      p.info.forEach(function (el, n) { show(el, out((s - 1.0 - n * 0.09) / 0.3), -p.side * 16); });
+      show(p.projects, out((s - 1.22) / 0.35), 0, 14);
     });
 
-    cta.style.opacity = out((t - 4.15) / 0.4);            // CLICK TO ENTER
-    if (t >= DONE) { done = true; holo.build(null); }
+    show(cta.firstChild, out((t - CTA) / 0.5), 0, 12);    // CLICK TO ENTER
+    if (t >= DONE) done = true;
   }
 
-  /* ---------- 클릭 후 전환 (초) ---------- */
-  var from = null;
+  // 대기 중에도 계속: 스테이터스가 마우스에 반응하고, 연결선의 밝기가 차례로 흐름
+  function idle(dt) {
+    var f = 1 - Math.exp(-dt * 5), m = Math.min(8, home.r * 0.03);
+    mouse.cx += (mouse.x - mouse.cx) * f;
+    mouse.cy += (mouse.y - mouse.cy) * f;
+    var move = "translate3d(" + (-mouse.cx * m).toFixed(2) + "px," + (-mouse.cy * m).toFixed(2) + "px,0)";
+    svg.style.transform = move;
+    panels.forEach(function (p, i) {
+      p.el.style.transform = move + (p.open === 1 ? "" : " scale(" + p.open.toFixed(4) + ")");
+      if (!reduce) {
+        var x = t < DONE ? -1 : ((t - DONE) - i * 0.4) % 4.2 / 0.9;
+        links[i].glint.style.strokeDashoffset = x > 0 && x < 1 ? 0.3 - inOut(x) * 1.3 : 0.31;
+        p.corner.style.strokeWidth = x > 0.8 && x < 1.9 ? 1.8 + 1.4 * Math.sin((x - 0.8) / 1.1 * Math.PI) : 1.8;
+      }
+    });
+    if (!reduce && done) cta.firstChild.style.opacity = 0.82 + 0.18 * Math.cos((t - DONE) * 1.75);
+  }
+
+  /* ---------- 클릭 후: 홀로그램 확장 → 소멸 ---------- */
+  var ctaFrom = 0, spread = 0, backdrop = document.createElement("div");
 
   function transition() {
-    if (fadeOnly) {
-      intro.style.opacity = 1 - out(u / 0.3);
-      if (u >= 0.3) finish();
-      return;
+    // 1) 반응: 밝아지고 HUD가 빨라지면서 살짝 움츠러듦 → 2) 카메라가 홀로그램 안으로 들어감
+    var k = clamp((u - REACT) / (FLY - REACT), 0, 1), e = Math.pow(k, 1.7);
+    var pull = out(u / REACT);
+    var flash = out(u / 0.12) * (1 - 0.55 * clamp((u - 0.3) / 0.3, 0, 1));
+    if (reduce) {
+      // 모션 감소: 화면을 뚫고 나가지 않고, 조금 커지면서 서서히 사라짐
+      holo.fly(holo.cam / (1 + 0.7 * inOut(k)), flash * 0.6, pull * 0.25, 1 - inOut((k - 0.15) / 0.85));
+    } else {
+      holo.fly(holo.cam + 0.32 * pull - e * (holo.cam + 1.25), flash, pull, 1 - inOut((k - 0.8) / 0.2));
     }
-    // 1) 홀로그램이 살짝 밝아졌다가 돌아옴
-    holo.flash(u < 0.2 ? out(u / 0.2) : 1 - clamp((u - 0.2) / 0.6, 0, 1));
-    // 2) 스테이터스 → 3) 연결선이 사라짐
-    panels.forEach(function (p, i) {
-      p.el.style.opacity = 1 - out((u - 0.08 - i * 0.04) / 0.28);
-      links[i].style.strokeDashoffset = Math.max(parseFloat(from.dash[i]), out((u - 0.24 - i * 0.03) / 0.26));
-      dots[i].style.opacity = Math.min(from.dot[i], 1 - out((u - 0.4) / 0.15));
+
+    // 스테이터스는 각자 화면 바깥쪽으로 밀려나고, 연결선도 함께 벌어짐
+    var q = Math.pow(clamp((u - REACT * 0.7) / (FLY - REACT - 0.05), 0, 1), 2);
+    panels.forEach(function (p) {
+      var len = Math.hypot(p.dx, p.dy) || 1, d = (reduce ? 24 : spread) * q;
+      p.el.style.transform = "translate3d(" + (p.dx / len * d).toFixed(1) + "px," + (p.dy / len * d).toFixed(1) + "px,0) scale(" + ((p.open || 1) + (reduce ? 0 : q * 0.55)).toFixed(4) + ")";
+      p.el.style.opacity = 1 - (reduce ? inOut(k) : clamp((q - 0.12) / 0.6, 0, 1));
     });
-    cta.style.opacity = from.cta * (1 - out(u / 0.2));
+    svg.style.transform = "scale(" + (1 + (reduce ? 0.05 : 1.7) * q).toFixed(4) + ")";
+    svg.style.opacity = 1 - clamp(k / 0.6, 0, 1);
+    cta.style.opacity = ctaFrom * (1 - out(u / 0.2));
     skipBtn.style.opacity = 1 - out(u / 0.2);
-    // 4) 같은 홀로그램이 메인 화면 자리로 이동하면서 크기가 맞춰짐
-    var k = inOut((u - 0.25) / 0.95), to = holo.target(), s = stage.getBoundingClientRect();
-    holo.place(home.x + (to.x - s.left - home.x) * k, home.y + (to.y - s.top - home.y) * k, home.r + (to.r - home.r) * k);
-    bg.style.opacity = 1 - clamp((u - 0.45) / 0.35, 0, 1);
-    if (u >= 1.22) finish();
+
+    if (u >= FLY) reveal();
   }
 
-  function leave(skip) {
-    if (leaving) return;
-    if (!skip && t < FORMED) return;
-    leaving = true;
-    fadeOnly = skip;
-    if (t < DONE) holo.build(null);
-    from = {
-      dash: Array.prototype.map.call(links, function (l) { return l.style.strokeDashoffset || 1; }),
-      dot: Array.prototype.map.call(dots, function (d) { return parseFloat(d.style.opacity) || 0; }),
-      cta: parseFloat(cta.style.opacity) || 0
-    };
+  /* ---------- 메인 화면: PORTFOLIO → 오른쪽 홀로그램 → 나머지 ---------- */
+  function animate(sel, from, delay, dur, easing) {
+    all(sel, document).forEach(function (el, i) {
+      if (!el.animate) return;
+      var a = { opacity: 0 }, b = { opacity: 1 };
+      if (!reduce && from) { a.transform = from; b.transform = "none"; }
+      el.animate([a, b], {
+        delay: (typeof delay === "function" ? delay(i) : delay) * 1000, duration: dur * 1000,
+        easing: easing || "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards"
+      });
+    });
+  }
 
-    // 스크롤바가 생겨도 인트로 배치가 밀리지 않도록 폭을 고정한 뒤 메인 화면을 켬
-    intro.style.width = intro.clientWidth + "px";
-    intro.style.right = "auto";
-    intro.classList.add("is-leaving");
-    window.scrollTo(0, 0);
-    root.classList.add(skip ? "intro-skipped" : "intro-leave");
-    root.classList.remove("intro-on");
-    window.dispatchEvent(new Event("resize"));  // 타이틀 크기를 스크롤바가 생긴 폭에 맞춤
+  function reveal() {
+    var title = DARK, form = title + TITLE, rest = form + REFORM - 0.1;
+    remove();
+    backdrop.className = "intro-back";  // 완성될 때까지 화면 전체에 같은 배경을 깔아 둠
+    document.body.appendChild(backdrop);
+    root.classList.add("intro-leave", "intro-form");
+    root.classList.remove("intro-on", "intro-lock");
+    window.dispatchEvent(new Event("resize"));  // 어두운 화면인 동안 타이틀 크기를 최종 폭에 맞춤
+    ["wheel", "touchmove", "keydown"].forEach(function (n) { document.addEventListener(n, hold, { passive: false }); });
 
+    // 1) PORTFOLIO: 글자마다 아래에서 올라오며 마스크 안에서 드러남
+    all(".hero-title .ch > span", document).forEach(function (el, i) {
+      if (!el.animate) return;
+      el.animate(reduce ? [{ opacity: 0 }, { opacity: 1 }] : [
+        { opacity: 0, transform: "translateY(0.62em)", clipPath: "inset(-5% -10% 62% -10%)" },
+        { opacity: 1, offset: 0.35 },
+        { opacity: 1, transform: "none", clipPath: "inset(-5% -10% -5% -10%)" }
+      ], { delay: (title + i * 0.016) * 1000, duration: (TITLE - 0.13) * 1000, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" });
+    });
+    // 2) 오른쪽 홀로그램: 메인 자리에서 처음부터 다시 형성
+    holo.end(form, REFORM);
+    // 3) 나머지
+    animate(".site-header .site-name", "translateY(-10px)", rest, REST);
+    animate(".hero-kicker", "translateY(12px)", rest + 0.06, REST);
+    animate(".hero-bottom", "translateY(14px)", rest + 0.12, REST);
+    animate(".site-header .site-label, .marquee, .works-section", "", rest + 0.18, REST, "ease");
+    window.setTimeout(unlock, (rest + 0.18 + REST) * 1000);
+  }
+
+  // 메인 화면이 완성될 때까지는 스크롤을 막음
+  function hold(e) {
+    if (e.type !== "keydown" || /^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault();
+  }
+
+  function unlock() {
+    root.classList.remove("intro-lock", "intro-form");
+    ["wheel", "touchmove", "keydown"].forEach(function (n) { document.removeEventListener(n, hold, { passive: false }); });
+    if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+  }
+
+  function remove() {
     document.removeEventListener("keydown", onKey);
     window.removeEventListener("resize", onResize);
-    if (skip) holo.end();  // 바로 메인 자리로 (hologram.js가 계속 그림)
-    if (skip) { var t0 = performance.now(); (function f(n) { u = Math.max(0, (n - t0) / 1000); transition(); if (intro.parentNode) requestAnimationFrame(f); })(t0); }
+    if (intro.parentNode && !intro.classList.contains("is-skipped")) intro.parentNode.removeChild(intro);
   }
 
-  function finish() {
-    if (!intro.parentNode) return;
-    if (!fadeOnly) holo.end();
-    intro.parentNode.removeChild(intro);
+  function enter() {
+    if (leaving || t < FORMED) return;
+    leaving = true;
+    ctaFrom = (parseFloat(cta.firstChild.style.opacity) || 0);
+    cta.firstChild.style.opacity = 1;
+    cta.style.opacity = ctaFrom;
+    spread = Math.max(window.innerWidth, window.innerHeight) * 0.5;
+    intro.classList.add("is-leaving");
+    var s = stage.getBoundingClientRect();
+    holo.open(s.left + home.x, s.top + home.y, intro.clientWidth, intro.clientHeight);
+  }
+
+  // SKIP INTRO: 순서 없이 메인 화면을 바로 보여 줌
+  function skip() {
+    if (leaving) return;
+    leaving = true;
+    intro.classList.add("is-leaving", "is-skipped");
+    root.classList.add("intro-leave");
+    root.classList.remove("intro-on");
+    unlock();
+    holo.end();
+    remove();
+    var gone = function () { if (intro.parentNode) intro.parentNode.removeChild(intro); };
+    if (intro.animate) intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" }).onfinish = gone;
+    window.setTimeout(gone, 400);
   }
 
   function frame(now) {
     var dt = last ? clamp((now - last) / 1000, 0, 0.1) : 0;
     last = now;
-    if (leaving) { u += dt; transition(); }
-    else if (!done) { t += dt; timeline(); }
+    if (leaving) { u += Math.min(dt, 0.05); transition(); return; }
+    t += dt;
+    if (!done) timeline();
+    idle(dt);
   }
 
   /* ---------- 입력: 클릭 · 터치 · 키보드 ---------- */
-  enterBtn.addEventListener("click", function () { leave(false); });
-  skipBtn.addEventListener("click", function () { leave(true); });
+  enterBtn.addEventListener("click", enter);
+  skipBtn.addEventListener("click", skip);
 
   function onKey(e) {
-    if (e.key === "Escape") leave(true);
-    else if ((e.key === "Enter" || e.key === " ") && e.target !== skipBtn && e.target !== enterBtn) { e.preventDefault(); leave(false); }
+    if (e.key === "Escape") skip();
+    else if ((e.key === "Enter" || e.key === " ") && e.target !== skipBtn && e.target !== enterBtn) { e.preventDefault(); enter(); }
   }
   document.addEventListener("keydown", onKey);
 
@@ -279,11 +404,12 @@
     if (leaving || e.pointerType === "touch") return;
     var over = enterBtn.contains(e.target) ? 1 : 0;
     var w = window.innerWidth / 2, h = window.innerHeight / 2;
-    holo.pointer(reduce ? 0 : clamp((e.clientX - w) / w, -1, 1), reduce ? 0 : clamp((e.clientY - h) / h, -1, 1), over);
+    if (!reduce) { mouse.x = clamp((e.clientX - w) / w, -1, 1); mouse.y = clamp((e.clientY - h) / h, -1, 1); }
+    holo.pointer(mouse.x, mouse.y, over);
   });
-  intro.addEventListener("pointerleave", function () { if (!leaving) holo.pointer(0, 0, 0); });
-  enterBtn.addEventListener("focus", function () { holo.pointer(0, 0, enterBtn.matches(":focus-visible") ? 1 : 0); });
-  enterBtn.addEventListener("blur", function () { holo.pointer(0, 0, 0); });
+  intro.addEventListener("pointerleave", function () { if (!leaving) { mouse.x = mouse.y = 0; holo.pointer(0, 0, 0); } });
+  enterBtn.addEventListener("focus", function () { if (!leaving) holo.pointer(mouse.x, mouse.y, enterBtn.matches(":focus-visible") ? 1 : 0); });
+  enterBtn.addEventListener("blur", function () { if (!leaving) holo.pointer(mouse.x, mouse.y, 0); });
 
   function onResize() { if (!leaving) layout(); }
   window.addEventListener("resize", onResize);
@@ -293,4 +419,5 @@
   holo.begin(stage, frame);
   layout();
   timeline();
+  idle(0);
 })();

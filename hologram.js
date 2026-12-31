@@ -3,7 +3,8 @@
    - 타이틀 오른쪽(모바일은 타이틀 위) 빈 공간의 크기를 재서 글자와 겹치지 않게 그립니다.
    - 마우스와 상관없이 항상 천천히 회전합니다.
    - 모션 감소 설정이면 마우스 반응 없이 더 느리게만 회전합니다 (마퀴와 같은 방식).
-   - 처음 접속하면 intro.js가 이 캔버스를 화면 중앙에서 조립했다가 메인 자리로 옮깁니다. (window.PJH_HOLO) */
+     주소 뒤에 ?motion=full 을 붙여 한 번 열면 그 브라우저에서는 설정과 상관없이 전체 모션으로 보입니다. (?motion=auto 로 해제)
+   - 처음 접속하면 intro.js가 이 캔버스로 인트로를 그린 뒤, 메인 자리에서 처음부터 다시 형성합니다. (window.PJH_HOLO) */
 (function () {
   "use strict";
 
@@ -14,7 +15,16 @@
   if (!ctx) return;
 
   var mm = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : function () { return false; };
-  var reduce = mm("(prefers-reduced-motion: reduce)");
+  var reduce = mm("(prefers-reduced-motion: reduce)") && !fullMotion();
+  function fullMotion() {
+    var q = /[?&]motion=(full|auto)\b/.exec(window.location.search), saved = null;
+    try {
+      if (q && q[1] === "full") window.localStorage.setItem("pjh-motion", "full");
+      if (q && q[1] === "auto") window.localStorage.removeItem("pjh-motion");
+      saved = window.localStorage.getItem("pjh-motion");
+    } catch (e) {}
+    return q ? q[1] === "full" : saved === "full";
+  }
   var finePointer = mm("(hover: hover) and (pointer: fine)");
 
   var BLUE = "64,123,255";    // 사이트 포인트 컬러 (#407bff)
@@ -27,6 +37,8 @@
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function backOut(t) { t = clamp(t, 0, 1) - 1; return 1 + 2.1 * t * t * t + 1.1 * t * t; }  // 살짝 커졌다가 안정
+  function mix(a, b, k) { return a + (b - a) * k; }
 
   /* ---------- 3D 와이어프레임: 한 번 나눈 정이십면체(지오데식 구) + 안쪽 정팔면체 ---------- */
   function buildGeodesic() {
@@ -58,6 +70,24 @@
     v: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
     e: [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4], [4, 3], [3, 5], [5, 2]]
   };
+
+  // 선이 이어지는 순서: 한 꼭짓점에서 시작해 이웃한 꼭짓점으로 퍼져 나감
+  [sphere, octa].forEach(function (m) {
+    var dist = [0], queue = [0], i, a, b;
+    while (queue.length) {
+      var c = queue.shift();
+      for (i = 0; i < m.e.length; i++) {
+        a = m.e[i][0]; b = m.e[i][1];
+        var n = a === c ? b : b === c ? a : -1;
+        if (n >= 0 && dist[n] === undefined) { dist[n] = dist[c] + 1; queue.push(n); }
+      }
+    }
+    var max = Math.max.apply(null, dist) + 1;
+    m.at = m.e.map(function (e, j) {
+      if (dist[e[0]] > dist[e[1]]) e.reverse();
+      return (dist[e[0]] + (dist[e[0]] === dist[e[1]] ? 0.5 : 0) + ((j * 37) % 11) / 11 * 0.5) / max;
+    });
+  });
 
   /* ---------- 크기 / 배치: 글자가 없는 영역을 재서 그 안에만 그림 ---------- */
   var word = hero.querySelector(".hero-title .word");
@@ -131,43 +161,80 @@
 
   function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
 
+  /* 상태 (인트로에서만 바뀌고, 메인 화면에서는 항상 기본값) */
+  var CAM = 3.4;      // 카메라와 홀로그램 중심의 거리
+  var cam = CAM;      // 클릭하면 이 값이 줄어들어 카메라가 홀로그램 안으로 들어감
+  var fade = 1;       // 전체 투명도
+  var flash = 0;      // 클릭했을 때 밝아지는 정도 (0~1)
+  var boost = 0;      // 클릭했을 때 HUD 회전이 빨라지는 정도
+  var live = 0;       // 0: 메인 화면의 차분한 움직임, 1: 인트로의 강한 움직임
+  var build = null;   // 조립 진행도(초). null이면 모두 완성된 상태
+  var auto = null;    // 메인 자리에서 스스로 다시 형성될 때의 진행 정보
+  var BUILD = 1.5;
+  function part(from, dur) { return build === null ? 1 : easeOut((build - from) / dur); }
+
+  // 회전 속도 [메인, 인트로]: 부호가 방향, 값이 모두 달라서 따로따로 돌아감
+  var SPIN = {
+    wx: [0.17, 0.46], wy: [0.3, 0.92], ox: [-0.22, -0.7], oy: [-0.38, -1.15],
+    inner: [-0.2, -0.58], tri: [0.13, 0.34], seg: [0.27, 0.86], mid: [-0.09, -0.2], tick: [0.06, 0.14], outer: [-0.16, -0.48]
+  };
+  var ang = {}, key;
+  for (key in SPIN) ang[key] = 0;
+
   // 실제 3D 좌표를 X·Y축으로 돌린 뒤 원근 투영
   function drawWire(model, scale, rx, ry, alphaMul, ox, oy, from, dur) {
     var cX = Math.cos(rx), sX = Math.sin(rx), cY = Math.cos(ry), sY = Math.sin(ry);
-    var pts = new Array(model.v.length);
-    for (var i = 0; i < model.v.length; i++) {
+    var pts = new Array(model.v.length), i, j;
+    for (i = 0; i < model.v.length; i++) {
       var p = model.v[i];
       var x = p[0] * cY + p[2] * sY;
       var z = -p[0] * sY + p[2] * cY;
-      var y = p[1] * cX - z * sX;
-      z = p[1] * sX + z * cX;
-      var k = 3.4 / (3.4 + z);
-      pts[i] = [cx + ox + x * scale * k, cy + oy + y * scale * k, z];
+      pts[i] = [x, p[1] * cX - z * sX, p[1] * sX + z * cX];
     }
-    for (var j = 0; j < model.e.length; j++) {
+    // 와이어 주위를 도는 빛: 그쪽을 향한 선만 밝아짐
+    var la = time * 0.9, lx = Math.cos(la), ly = 0.55 * Math.sin(la * 0.63), lz = -0.35 + 0.65 * Math.sin(la);
+    var mx = cx + ox, my = cy + oy, NEAR = 0.1;
+
+    for (j = 0; j < model.e.length; j++) {
       var a = pts[model.e[j][0]], b = pts[model.e[j][1]];
       var depth = (a[2] + b[2]) / 2;  // -1(앞) ~ 1(뒤): 앞쪽 선일수록 밝게
-      // 선마다 다른 시점에 은은하게 밝아졌다 어두워짐 (약 8초 주기)
+      // 선마다 다른 시점에 은은하게 밝아졌다 어두워짐
       var tw = Math.pow(0.5 + 0.5 * Math.sin(time * 0.8 + j * 2.4), 4);
       var al = (0.42 - depth * 0.3) * (0.85 + tw * 0.6) * alphaMul;
-      ctx.strokeStyle = "rgba(" + (tw > 0.6 && depth < 0.1 ? "110,158,255" : BLUE) + "," + clamp(al, 0.05, 0.95) + ")";
-      if (build === null) { line(a[0], a[1], b[0], b[1]); continue; }
+      var hot = 0;
+      if (live) {
+        hot = Math.max(0, (a[0] + b[0]) * lx + (a[1] + b[1]) * ly + (a[2] + b[2]) * lz) / 2;
+        hot = Math.min(1, hot * hot * 1.5) * live;
+        al *= 1 + hot * 1.1;
+      }
 
-      // 조립 중: 선이 하나씩 바깥에서 제자리로 들어오면서 한쪽 끝부터 그려짐
-      var o = ((j * 37) % model.e.length) / model.e.length;
-      var g = easeOut((build - from - o * dur * 0.65) / (dur * 0.35));
-      if (g <= 0) continue;
-      var sp = 1 + (1 - g) * 0.45, mx = cx + ox, my = cy + oy;
-      var x1 = mx + (a[0] - mx) * sp, y1 = my + (a[1] - my) * sp;
-      var x2 = mx + (b[0] - mx) * sp, y2 = my + (b[1] - my) * sp;
-      ctx.globalAlpha = g;
-      line(x1, y1, x1 + (x2 - x1) * g, y1 + (y2 - y1) * g);
-      ctx.globalAlpha = 1;
+      var x1 = a[0], y1 = a[1], z1 = a[2] + cam, x2 = b[0], y2 = b[1], z2 = b[2] + cam, g = 1;
+      if (build !== null) {
+        // 조립 중: 앞 선이 닿은 꼭짓점에서 다음 꼭짓점으로 선이 이어짐
+        g = easeOut((build - from - model.at[j] * dur * 0.74) / (dur * 0.26));
+        if (g <= 0) continue;
+        x2 = mix(x1, x2, g); y2 = mix(y1, y2, g); z2 = mix(z1, z2, g);
+        hot = Math.max(hot, 1 - g);
+        al *= 1 + (1 - g) * 1.6;
+      }
+      // 카메라를 지나친 부분은 잘라 냄
+      if (z1 < NEAR && z2 < NEAR) continue;
+      var c;
+      if (z1 < NEAR) { c = (NEAR - z1) / (z2 - z1); x1 = mix(x1, x2, c); y1 = mix(y1, y2, c); z1 = NEAR; }
+      else if (z2 < NEAR) { c = (NEAR - z2) / (z1 - z2); x2 = mix(x2, x1, c); y2 = mix(y2, y1, c); z2 = NEAR; }
+      var k1 = CAM / z1, k2 = CAM / z2;
+      if (cam !== CAM) ctx.lineWidth = clamp(1.1 * Math.sqrt((k1 + k2) / 2), 1, 4);
+
+      ctx.strokeStyle = "rgba(" + (live || build !== null
+        ? Math.round(mix(64, 170, hot)) + "," + Math.round(mix(123, 203, hot)) + ",255"
+        : (tw > 0.6 && depth < 0.1 ? "110,158,255" : BLUE)) + "," + clamp(al, 0.05 * fade, 0.95 * fade) + ")";
+      line(mx + x1 * scale * k1, my + y1 * scale * k1, mx + x2 * scale * k2, my + y2 * scale * k2);
     }
   }
 
   function arc(r, a0, len, alpha, width, color) {
-    ctx.strokeStyle = "rgba(" + (color || BLUE) + "," + alpha + ")";
+    if (len <= 0 || r <= 0) return;
+    ctx.strokeStyle = "rgba(" + (color || BLUE) + "," + Math.min(alpha, 1) + ")";
     ctx.lineWidth = width || 1;
     ctx.beginPath();
     ctx.arc(0, 0, r, a0, a0 + len);
@@ -180,100 +247,139 @@
     for (var i = 0; i < parts; i++) arc(r, rot + i * step, (step - gap) * reveal, alpha, width);
   }
 
-  /* 조립 진행도: build는 초 단위. 부분마다 시작 시각과 길이가 달라서 순서대로 만들어짐 */
-  var build = null;  // null이면 모두 완성된 상태
-  var flash = 0;     // 클릭했을 때 살짝 밝아지는 정도 (0~1)
-  function part(from, dur) { return build === null ? 1 : easeOut((build - from) / dur); }
+  // 링마다 다른 시점에 한 번씩 활성화됨 (밝아지고, 조금 커지고, 회전이 빨라짐)
+  function pulse(i) {
+    if (!live) return 0;
+    var x = ((time + 5.6 - i * 1.03) % 5.6) / 1.5;
+    if (x >= 1) return 0;
+    var v = Math.sin(Math.PI * x);
+    return v * v * live;
+  }
 
   function draw(now) {
     var t = (now - start) / 1000;
     var dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
-    // 조립되는 동안에는 회전이 서서히 시작됨
-    time += dt * SPEED * (build === null ? 1 : 0.15 + 0.85 * clamp((build - 0.5) / 1, 0, 1));
+
+    // 메인 자리에서 다시 형성되는 중이면 스스로 진행
+    if (auto) {
+      auto.t += dt;
+      build = Math.max(0, auto.t / auto.dur * BUILD);
+      if (build >= BUILD) { build = null; auto = null; }
+    }
+
+    time += dt * SPEED;
+    // 형성되는 동안에는 빠르게 돌다가 안정됨 / 클릭하면 순간적으로 빨라짐
+    var hurry = (build === null ? 1 : 1 + 3.2 * Math.pow(1 - clamp(build / BUILD, 0, 1), 1.5)) * (1 + boost * 6);
+    var sway = 1 + live * 0.45 * Math.sin(time * 0.85);  // 와이어 회전에 완급을 줌
+    var pu = { inner: pulse(0), tri: pulse(1), seg: pulse(2), mid: pulse(3), tick: pulse(4), outer: pulse(5) };
+    for (key in SPIN) {
+      var v = mix(SPIN[key][0], SPIN[key][1], live);
+      ang[key] += dt * SPEED * v * hurry * (pu[key] === undefined ? sway : 1 + pu[key] * 2.4);
+    }
 
     var act = reduce || build !== null || staged ? 1 : easeOut(t / 0.6);  // 처음 켜지는 정도
 
     // 부드러운 추종 (빠르게 따라가지 않도록)
-    var f = 1 - Math.exp(-dt * 2.6);
+    var f = 1 - Math.exp(-dt * (2.6 + live * 2.4));
     sx += (tx - sx) * f;
     sy += (ty - sy) * f;
     near += (nearT - near) * (1 - Math.exp(-dt * 3.2));
 
     ctx.clearRect(0, 0, W, H);
-    if (act <= 0) return;
+    if (act <= 0 || fade <= 0 || build === 0) return;
 
-    var a = act * (1 + near * 0.3 + flash * 0.45);
+    var a = act * (1 + near * 0.3 + flash * 0.9) * fade;
     var grow = 1 + near * 0.03;
+    var flying = cam !== CAM;
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
     // 1) 은은한 배경 빛
-    var gl = part(0, 0.9);
-    var glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.3);
-    glow.addColorStop(0, "rgba(" + BLUE + "," + (0.1 + near * 0.04 + flash * 0.08) * act * gl + ")");
+    var gl = part(0, 0.9), gr = Math.min(R * 1.3 * (cam > 0.6 ? CAM / cam : CAM / 0.6), Math.max(W, H));
+    var glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
+    glow.addColorStop(0, "rgba(" + BLUE + "," + (0.1 + live * 0.03 + near * 0.04 + flash * 0.1) * act * gl * fade + ")");
     glow.addColorStop(1, "rgba(" + BLUE + ",0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    // 조립 시작: 중앙의 작은 빛 (형태가 만들어지면서 사라짐)
-    if (build !== null && build < 1.1) {
-      var seed = easeOut(build / 0.25) * (1 - clamp((build - 0.45) / 0.6, 0, 1));
-      var sr = R * (0.05 + 0.1 * easeOut(build / 0.5));
-      var sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr);
-      sg.addColorStop(0, "rgba(" + LIGHT + "," + 0.95 * seed + ")");
-      sg.addColorStop(0.25, "rgba(" + BLUE + "," + 0.55 * seed + ")");
-      sg.addColorStop(1, "rgba(" + BLUE + ",0)");
-      ctx.fillStyle = sg;
-      ctx.fillRect(cx - sr, cy - sr, sr * 2, sr * 2);
-    }
-
     // 2) 중앙 와이어프레임: X축·Y축으로 함께 회전, 안쪽 도형은 반대 방향
-    var ws = R * 0.52 * (0.88 + 0.12 * act), ox = sx * 5, oy = sy * 5;
-    ctx.lineWidth = 1.1;
-    drawWire(sphere, ws, 0.38 + time * 0.17 + sy * 0.2, 0.6 + time * 0.3 + sx * 0.3, a, ox, oy, 0.25, 1.15);
-    drawWire(octa, ws * 0.5, 0.2 - time * 0.22 - sy * 0.15, -time * 0.38 - sx * 0.2, a * 0.9, ox, oy, 0.1, 0.45);
+    var ws = R * mix(0.52, 0.575, live) * (0.88 + 0.12 * act);
+    if (build !== null) ws *= reduce ? 0.9 + 0.1 * part(0, 1.1) : mix(0.3, 1, backOut((build - 0.05) / 1.15));
+    ws *= 1 + live * 0.022 * Math.sin(time * 1.3);
+    var off = 5 + live * R * 0.03, ox = sx * off, oy = sy * off;
+    ctx.lineWidth = mix(1.1, 1.35, live);
+    drawWire(sphere, ws, 0.38 + ang.wx + sy * mix(0.2, 0.75, live), 0.6 + ang.wy + sx * mix(0.3, 1.1, live), a, ox, oy, 0.12, 1.0);
+    drawWire(octa, ws * 0.5, 0.2 + ang.ox - sy * mix(0.15, 0.5, live), ang.oy - sx * mix(0.2, 0.7, live), a * 0.9, ox, oy, 0, 0.5);
 
     // 3) 원형 HUD: 링마다 방향과 속도가 모두 다름 (안쪽 → 바깥쪽)
-    ctx.translate(cx + sx * 3, cy + sy * 3);
+    ctx.translate(cx + sx * off * 0.6, cy + sy * off * 0.6);
+    if (live && !flying) {
+      // 원판 전체가 공간 안에서 살짝 기울어짐
+      var tX = live * (sy * 0.34 + 0.1 * Math.sin(time * 0.52)), tY = live * (sx * 0.42 + 0.13 * Math.sin(time * 0.39 + 1));
+      ctx.transform(Math.cos(tY), Math.sin(tX) * Math.sin(tY), 0, Math.cos(tX), 0, 0);
+    }
 
-    var p1 = part(0.55, 0.45), p2 = part(0.75, 0.4), p3 = part(0.7, 0.5), p4 = part(0.85, 0.5), p5 = part(0.95, 0.5), p6 = part(1.05, 0.45);
-    ring(R * 0.64 * grow, -time * 0.2, 3, 0.22, 0.3 * a * p1, 1, act * p1);          // 안쪽 원: 반시계
+    var p1 = part(0.6, 0.45), p2 = part(0.72, 0.4), p3 = part(0.8, 0.45), p4 = part(0.9, 0.45), p5 = part(0.95, 0.5), p6 = part(1.05, 0.45);
+    // 클릭 후: 바깥쪽 링부터 카메라를 지나 화면 밖으로 나감
+    function size(k, p, z) {
+      var s = grow * (1 + pu[k] * 0.03) * (build === null ? 1 : mix(reduce ? 0.96 : 0.72, 1, backOut(p)));
+      if (flying) { if (cam + z < 0.08) return 0; s *= (CAM + z) / (cam + z); }
+      return s;
+    }
+    function lw(w, s) { return flying ? Math.min(w * Math.sqrt(s), 5) : w; }
+    function br(k) { return 1 + pu[k] * 0.9; }
+    function turn(k, p, d) { return ang[k] - (reduce ? 0 : (1 - p) * d); }
+    var s;
 
-    ctx.fillStyle = "rgba(" + LIGHT + "," + 0.45 * a * p2 + ")";            // 삼각 표시: 시계
-    for (var q = 0; q < 4; q++) {
-      var qa = time * 0.13 + (q * TAU) / 4, rm = R * (0.72 + (1 - p2) * 0.12) * grow;
-      ctx.save();
-      ctx.translate(Math.cos(qa) * rm, Math.sin(qa) * rm);
-      ctx.rotate(qa + Math.PI / 2);
+    if ((s = size("inner", p1, 0.3)))                                        // 안쪽 원: 반시계
+      ring(R * 0.64 * s, turn("inner", p1, -1.6), 3, 0.22 + pu.inner * 0.5, 0.3 * a * p1 * br("inner"), lw(1, s), p1);
+
+    if ((s = size("tri", p2, 0.2))) {                                        // 삼각 표시: 시계
+      ctx.fillStyle = "rgba(" + LIGHT + "," + Math.min(1, 0.45 * a * p2 * br("tri")) + ")";
+      for (var q = 0; q < 4; q++) {
+        var qa = turn("tri", p2, 1.2) + (q * TAU) / 4, rm = R * (0.72 + (1 - p2) * 0.12) * s;
+        ctx.save();
+        ctx.translate(Math.cos(qa) * rm, Math.sin(qa) * rm);
+        ctx.rotate(qa + Math.PI / 2);
+        ctx.scale(mix(1, s, flying ? 1 : 0) * (1 + live * 0.25), mix(1, s, flying ? 1 : 0) * (1 + live * 0.25));
+        ctx.beginPath();
+        ctx.moveTo(0, -3.5);
+        ctx.lineTo(3, 2.5);
+        ctx.lineTo(-3, 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    if ((s = size("seg", p3, 0.08)))                                         // 분할된 곡선: 시계
+      ring(R * 0.86 * s, turn("seg", p3, 2.4), 3, TAU / 3 - 1.15 + live * 0.32 * Math.sin(time * 0.8), 0.6 * a * p3 * br("seg"), lw(mix(1.5, 2, live), s), p3);
+    if ((s = size("mid", p4, -0.05)))                                        // 중간 원: 반시계, 가장 느리게
+      ring(R * 1.0 * s, turn("mid", p4, -1.4), 4, 0.12 + pu.mid * 0.3, 0.3 * a * p4 * br("mid"), lw(1, s), p4);
+
+    if ((s = size("tick", p5, -0.18))) {                                     // 눈금: 시계
+      ctx.strokeStyle = "rgba(" + BLUE + "," + Math.min(1, 0.42 * a * br("tick")) + ")";
+      ctx.lineWidth = lw(1, s);
       ctx.beginPath();
-      ctx.moveTo(0, -3.5);
-      ctx.lineTo(3, 2.5);
-      ctx.lineTo(-3, 2.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      var ticks = 96, rT = R * 1.09 * s, tr = ang.tick;
+      for (var i = 0; i < Math.floor(ticks * p5 * act); i++) {
+        var an = tr + (i / ticks) * TAU, l = (i % 8 === 0 ? R * 0.055 : R * 0.024) * s;
+        // 인트로: 눈금을 따라 길이가 차례로 변함
+        if (live) l *= 1 + live * 0.7 * Math.pow(Math.max(0, Math.cos(i / ticks * TAU - time * 1.1)), 6);
+        ctx.moveTo(Math.cos(an) * rT, Math.sin(an) * rT);
+        ctx.lineTo(Math.cos(an) * (rT + l), Math.sin(an) * (rT + l));
+      }
+      ctx.stroke();
     }
 
-    ring(R * 0.86 * grow, time * 0.27, 3, TAU / 3 - 1.15, 0.6 * a * p3, 1.5, act * p3); // 분할된 곡선: 시계
-    ring(R * 1.0 * grow, -time * 0.09, 4, 0.12, 0.3 * a * p4, 1, act * p4);          // 중간 원: 반시계, 가장 느리게
-
-    ctx.strokeStyle = "rgba(" + BLUE + "," + 0.42 * a + ")";                // 눈금: 시계
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    var ticks = 96, rT = R * 1.09 * grow, tr = time * 0.06;
-    for (var i = 0; i < Math.floor(ticks * act * p5); i++) {
-      var ang = tr + (i / ticks) * TAU, l = i % 8 === 0 ? R * 0.055 : R * 0.024;
-      ctx.moveTo(Math.cos(ang) * rT, Math.sin(ang) * rT);
-      ctx.lineTo(Math.cos(ang) * (rT + l), Math.sin(ang) * (rT + l));
-    }
-    ctx.stroke();
-
-    var ro = -time * 0.16, r5 = R * 1.26 * grow;                            // 바깥 곡선: 반시계
-    for (var m = 0; m < 2; m++) {
-      arc(r5, ro + m * Math.PI, 0.42 * act * p6, 0.6 * a * p6, 1.6, LIGHT);
-      arc(r5, ro + m * Math.PI + 0.6, 0.9 * act * p6, 0.24 * a * p6);
+    if ((s = size("outer", p6, -0.32))) {                                    // 바깥 곡선: 반시계
+      var ro = turn("outer", p6, -2), r5 = R * 1.26 * s, wide = live * 0.2 * (1 + Math.sin(time * 0.6));
+      for (var m = 0; m < 2; m++) {
+        arc(r5, ro + m * Math.PI, (0.42 + wide) * p6, 0.6 * a * p6 * br("outer"), lw(mix(1.6, 2.2, live), s), LIGHT);
+        arc(r5, ro + m * Math.PI + 0.6 + wide, 0.9 * p6, 0.24 * a * p6 * br("outer"), lw(1, s));
+      }
     }
 
     ctx.restore();
@@ -309,37 +415,54 @@
   window.PJH_HOLO = {
     reach: REACH,
     reduce: reduce,
+    cam: CAM,
     // 캔버스를 인트로 무대로 옮기고 조립 시작 상태로 만듦
     begin: function (el, frameFn) {
       stage = el;
       staged = true;
       onFrame = frameFn;
       build = 0;
+      live = reduce ? 0.4 : 1;
       canvas.classList.add("is-staged");
       canvas.style.left = canvas.style.top = "0";
       canvas.style.opacity = "1";
       el.appendChild(canvas);
       schedule();
     },
-    resize: function (r) { sizeCanvas(r); },
     // 무대 왼쪽 위 기준 중심 좌표와 반지름
     place: function (x, y, r) {
       R = r;
+      sizeCanvas(r);
       canvas.style.transform = "translate(" + (x - W / 2).toFixed(2) + "px," + (y - H / 2).toFixed(2) + "px)";
     },
     build: function (sec) { build = sec; },
-    flash: function (v) { flash = v; },
     pointer: function (x, y, n) { tx = x; ty = y; nearT = n; },
-    // 메인 화면에서의 최종 자리 (브라우저 창 기준)
-    target: function () { var m = measure(); return { x: m.x + m.left, y: m.y + m.top, r: m.r }; },
-    // 캔버스를 메인 화면으로 돌려놓음 (회전 상태는 그대로 이어짐)
-    end: function () {
+    // 확장 시작: 화면 전체를 덮는 캔버스로 바꿈 (x, y는 브라우저 창 기준 중심)
+    open: function (x, y, w, h) {
+      build = null;
+      W = w; H = h; cx = x; cy = y;
+      var d = Math.min(DPR, Math.sqrt(5.2e6 / (w * h)));  // 큰 화면에서도 부담 없게
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      canvas.width = Math.round(w * d);
+      canvas.height = Math.round(h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      canvas.style.transform = "none";
+      canvas.classList.add("is-open");
+    },
+    // 확장 진행: 카메라 거리, 밝기, HUD 가속, 전체 투명도
+    fly: function (c, fl, bo, fa) { cam = c; flash = fl; boost = bo; fade = fa; },
+    // 인트로를 끝내고 메인 자리로 돌려놓음. delay초 뒤 dur초 동안 처음부터 다시 형성 (생략하면 바로 표시)
+    end: function (delay, dur) {
       stage = null;
       onFrame = null;
-      build = null;
-      flash = 0;
-      tx = ty = nearT = 0;
-      canvas.classList.remove("is-staged");
+      cam = CAM;
+      fade = 1;
+      flash = boost = live = 0;
+      tx = ty = sx = sy = near = nearT = 0;
+      build = dur ? 0 : null;
+      auto = dur ? { t: -delay, dur: dur } : null;
+      canvas.classList.remove("is-staged", "is-open");
       hero.insertBefore(canvas, hero.firstChild);
       relayout();
       onScroll();
