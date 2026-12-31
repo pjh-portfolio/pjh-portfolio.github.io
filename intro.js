@@ -1,9 +1,10 @@
 /* 홀로그램 인트로 (처음 접속했을 때 한 번)
-   홀로그램 형성 → 원형 HUD → 스테이터스 4개 → 역량 게이지 → 클릭 대기
+   와이어프레임 형성 → 원형 HUD 게이지 → 작품 썸네일이 홀로그램으로 흡수되며 게이지 충전
+   → 홀로그램 활성화 → 스테이터스 4개 → 역량 게이지 → 클릭 대기
    → (클릭) 홀로그램이 화면 밖까지 확장되며 소멸 → 어두운 화면 → PORTFOLIO → 오른쪽 홀로그램 재형성 → 나머지 요소
    - 실행 여부는 index.html <head>의 짧은 스크립트가 정하고, html에 intro-on 클래스를 붙입니다.
    - 홀로그램은 hologram.js가 그립니다.
-   - PROJECTS 숫자는 projects.js의 작품 목록에서 자동으로 셉니다. */
+   - 썸네일과 PROJECTS 숫자는 projects.js의 작품 목록에서 자동으로 가져옵니다. (작품을 추가·삭제하면 그대로 반영) */
 (function () {
   "use strict";
 
@@ -23,9 +24,14 @@
   ];
 
   /* ---------- 시간 (초): 속도를 바꾸려면 여기만 고치면 됩니다 ---------- */
-  var FORMED = 1.5;                       // 홀로그램 형성 완료 (이때부터 클릭 가능)
-  var PANEL = 1.3, STEP = 0.17;           // 첫 스테이터스 시작 시각, 스테이터스 사이의 시간차
-  var CTA = 3.4, DONE = 3.95;             // CLICK TO ENTER 등장, 등장 완료
+  var WIRE = 0.8;                         // 와이어프레임 형성
+  var HUD = 0.75, HUD_DUR = 0.5;          // 원형 HUD 게이지 형성 시작, 걸리는 시간
+  var CARDS = 1.15;                       // 첫 썸네일 등장
+  var CARD_LIFE = 1.15, CARD_SPREAD = 1.1; // 썸네일 하나가 흡수되기까지, 첫 썸네일과 마지막 썸네일의 시간차
+  var WAIT = 3;                           // 썸네일 로딩을 기다려 주는 최대 시간 (넘으면 그 썸네일은 빼고 진행)
+  var ACTIVE = 0.65, PANEL = 0.2;         // 충전 완료 후: 회전형 HUD로 전환되는 시간, 첫 스테이터스 시작 시각
+  var STEP = 0.17, PACE = 1.45;           // 스테이터스 사이의 시간차, 스테이터스 등장 속도 배율
+  var CTA = 2.1, DONE = 2.65;             // (스테이터스 시작 기준) CLICK TO ENTER 등장, 등장 완료
   var REACT = 0.15, FLY = 0.7;            // 클릭 반응, 홀로그램이 화면 밖으로 모두 나가는 시각
   var DARK = 0.2;                         // 어두운 화면
   var TITLE = 0.5, REFORM = 0.8, REST = 0.35;  // PORTFOLIO, 오른쪽 홀로그램, 나머지 요소
@@ -89,10 +95,11 @@
   });
 
   /* ---------- 배치: 패널과 겹치지 않는 가장 큰 원을 구해 홀로그램 크기와 연결선을 정함 ---------- */
-  var home = { x: 0, y: 0, r: 100 };
+  var home = { x: 0, y: 0, r: 100 }, view = { w: 0, h: 0 }, leaving = false;
 
   function layout() {
     var W = stage.clientWidth, H = stage.clientHeight;
+    view.w = W; view.h = Math.min(H, intro.clientHeight);
     var b = panels.map(function (p) {
       var e = p.el;
       return { l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight, w: e.offsetWidth, h: e.offsetHeight };
@@ -191,9 +198,136 @@
   function fix(n) { return Math.round(n * 10) / 10; }
   function poly(pts) { return "M" + pts.map(function (p) { return fix(p[0]) + " " + fix(p[1]); }).join("L"); }
 
+  /* ---------- 작품 썸네일: projects.js에 있는 이미지를 그대로 불러옴 ---------- */
+  var ready = [], pending = 0, flying = [], launched = 0, absorbed = 0;
+  var clock = 0, waited = 0, dropped = false, full = -1;   // full: 충전이 끝난 뒤 흐른 시간 (-1이면 아직)
+
+  function base() {  // 16:9 썸네일의 표시 폭
+    return Math.min(view.w <= 900 ? Math.max(view.w * 0.4, 130) : clamp(view.w * 0.17, 180, 360), view.h * 0.37);
+  }
+
+  PROJECTS.forEach(function (p, order) {
+    if (!p.thumbnail) return;
+    pending++;
+    var img = new Image(), settled = false;
+    function fail() { if (!settled) { settled = true; pending--; } }
+    function ok(source, w, h) {
+      if (settled) return;
+      settled = true;
+      pending--;
+      if (leaving || dropped) return;
+      ready.push({ source: source, ratio: w / h, order: order });
+      ready.sort(function (a, b) { return a.order - b.order; });  // 작품 목록 순서대로 출발
+    }
+    img.onerror = fail;
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return fail();
+      // 화면에 보일 크기로 미리 줄여 두면 큰 이미지도 끊기지 않음 (원본 파일과 비율은 그대로)
+      if (window.createImageBitmap) {
+        var bw = Math.min(w, Math.round(720 * Math.min(1, w / h)));
+        createImageBitmap(img, { resizeWidth: bw, resizeHeight: Math.round(bw * h / w), resizeQuality: "high" })
+          .then(function (bmp) { ok(bmp, w, h); }, function () { ok(img, w, h); });
+      } else ok(img, w, h);
+    };
+    img.src = p.thumbnail;
+  });
+
+  function launch(item) {
+    var i = launched++;
+    var w = base() * Math.sqrt(item.ratio / (16 / 9)), h = w / item.ratio;
+    var el = document.createElement("div"), cv = document.createElement("canvas"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    el.className = "intro-card";
+    el.setAttribute("aria-hidden", "true");
+    el.style.width = w + "px";
+    el.style.height = h + "px";
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var c2 = cv.getContext("2d");
+    c2.imageSmoothingQuality = "high";
+    c2.drawImage(item.source, 0, 0, cv.width, cv.height);
+    if (item.source.close) item.source.close();
+    el.appendChild(cv);
+    stage.appendChild(el);
+    // 출발 방향은 황금각으로 돌려 이웃한 썸네일끼리 멀리 떨어지게 하고, 속도와 휘는 방향도 서로 다르게 함
+    flying.push({
+      el: el, w: w, h: h, t: 0, inside: false,
+      ang: -2.55 + i * 2.39996, life: CARD_LIFE * (0.94 + ((i * 7) % 5) * 0.03),
+      bend: (i % 2 ? 1 : -1) * (0.75 + ((i * 3) % 4) * 0.12), roll: ((i * 5) % 7 - 3) * 1.6
+    });
+  }
+
+  function move(c, dt) {
+    c.t += dt;
+    var k = clamp(c.t / c.life, 0, 1);
+    if (k >= 1) {
+      stage.removeChild(c.el);
+      absorbed++;
+      holo.absorb();
+      return false;
+    }
+    // 천천히 들어와 잠시 떠 있다가(알아볼 수 있는 구간) 점점 빨라지며 빨려 들어감
+    var enter = out(k / 0.42), suck = Math.pow(clamp((k - 0.4) / 0.6, 0, 1), 2.3), near = 1 - suck;
+    var cos = Math.cos(c.ang), sin = Math.sin(c.ang), x, y, scale, op, rx = 0, ry = 0, rz = 0;
+    if (reduce) {
+      // 모션 감소: 멀리 날아오지 않고, 가까운 자리에서 조금만 다가가며 흐려짐
+      var r0 = 0.72 - 0.2 * k;
+      x = cos * (view.w / 2 - c.w * 0.5) * r0; y = sin * (view.h / 2 - c.h * 0.5) * r0;
+      scale = 0.9 - 0.2 * k;
+      op = Math.min(out(k / 0.25), 1 - inOut((k - 0.6) / 0.4));
+    } else {
+      // 화면 가장자리 바깥 → 안쪽. 가까워질수록 휘어지며 안으로 감김
+      var a = c.ang + c.bend * Math.pow(suck, 0.8);
+      var r = (1.28 - 0.42 * enter - 0.1 * k) * near;
+      // 떠 있는 구간(r = 0.82)에서 썸네일 전체가 화면 안에 들어오도록
+      x = Math.cos(a) * (view.w - c.w - 32) / 1.64 * r;
+      y = Math.sin(a) * (view.h - c.h - 32) / 1.64 * r;
+      scale = (1.18 - 0.18 * enter) * (0.05 + 0.95 * Math.pow(near, 0.85));
+      op = out(k / 0.2);
+      ry = -cos * (20 + 42 * suck) * (1.5 - 0.5 * enter);
+      rx = sin * (14 + 40 * suck) * (1.5 - 0.5 * enter);
+      rz = c.roll * (1.4 - enter) + c.bend * 46 * suck;
+      // 와이어프레임 안으로 들어가면 선 뒤로 넘어가면서 빛으로 바뀌어 사라짐
+      var wire = home.r * 0.6, d = Math.hypot(x, y);
+      if (!c.inside && suck > 0 && d < wire) { c.inside = true; c.el.classList.add("is-inside"); }
+      if (d < wire) op *= clamp(d / wire * 1.5, 0, 1);
+      c.el.style.setProperty("--tint", (0.8 * Math.pow(suck, 1.2)).toFixed(3));
+    }
+    c.el.style.opacity = op.toFixed(3);
+    c.el.style.transform = "translate3d(" + (home.x + x - c.w / 2).toFixed(1) + "px," + (home.y + y - c.h / 2).toFixed(1) + "px,0) perspective(900px) rotateX(" + rx.toFixed(1) + "deg) rotateY(" + ry.toFixed(1) + "deg) rotateZ(" + rz.toFixed(1) + "deg) scale(" + scale.toFixed(4) + ")";
+    return true;
+  }
+
+  // 썸네일이 하나 흡수될 때마다 게이지 목표가 (흡수된 수 / 실제로 쓸 수 있는 썸네일 수)만큼 올라감
+  function collect(dt) {
+    if (full >= 0) {
+      // 충전 완료: 홀로그램이 밝아지고, 게이지가 회전하는 HUD로 이어짐
+      full += dt;
+      holo.fill(1, 1 - inOut(full / ACTIVE));
+      var fl = out(full / 0.14) * (1 - inOut((full - 0.14) / 0.7));
+      if (full < 1) holo.fly(holo.cam, fl * (reduce ? 0.4 : 0.75), Math.sin(clamp(full / 0.95, 0, 1) * Math.PI) * (reduce ? 0.1 : 0.45), 1);
+      else holo.fly(holo.cam, 0, 0, 1);
+      if (full >= ACTIVE) intro.classList.add("is-formed");  // 이때부터 클릭 가능
+      return;
+    }
+    if (t < CARDS) return;
+    var total = launched + ready.length + (dropped ? 0 : pending);
+    var gap = Math.min(0.16, CARD_SPREAD / Math.max(1, total - 1));
+    if (clock >= launched * gap && !ready.length && pending && !dropped) {
+      waited += dt;                       // 다음 썸네일이 아직 로딩 중: 날아가던 것들은 계속 움직임
+      if (waited > WAIT) dropped = true;  // 더 기다리지 않고, 준비된 썸네일만으로 계산
+    } else clock += dt;
+    if (ready.length && clock >= launched * gap) launch(ready.shift());
+    flying = flying.filter(function (c) { return move(c, dt); });
+
+    total = launched + ready.length + (dropped ? 0 : pending);
+    var level = holo.fill(total ? absorbed / total : 1, 1);
+    if (absorbed === total && level > 0.97) full = 0;
+  }
+
   /* ---------- 등장 ---------- */
-  var t = 0, last = 0, done = false;
-  var leaving = false, u = 0;
+  var t = 0, last = 0, done = false, doneAt = 0;
+  var u = 0;
   var mouse = { x: 0, y: 0, cx: 0, cy: 0 };  // 스테이터스가 마우스에 따라 조금 움직이는 정도
 
   // 홀로그램 쪽에서 바깥으로 미끄러지며 나타남
@@ -210,11 +344,14 @@
   }
 
   function timeline() {
-    holo.build(Math.min(t, FORMED));                      // 와이어 → 원형 HUD
-    if (t >= FORMED) { intro.classList.add("is-formed"); holo.build(null); }
+    // 와이어프레임만 먼저 → 원형 HUD
+    var w = t / WIRE * 1.2, h = 0.6 + (t - HUD) / HUD_DUR * 0.9;
+    holo.build(w < 1.2 ? w : null, h < 1.5 ? h : null);
 
+    // 스테이터스는 게이지가 완전히 채워진 뒤에 시작
+    var after = full < 0 ? -1 : (full - PANEL) * PACE;
     panels.forEach(function (p, i) {
-      var s = t - PANEL - i * STEP, L = links[i];
+      var s = after - i * STEP, L = links[i];
       // 연결선이 빠르게 뻗어 나감
       L.dot.style.opacity = out(s / 0.1);
       L.wire.style.strokeDashoffset = 1 - expo(s / 0.3);
@@ -245,8 +382,8 @@
       show(p.projects, out((s - 1.22) / 0.35), 0, 14);
     });
 
-    show(cta.firstChild, out((t - CTA) / 0.5), 0, 12);    // CLICK TO ENTER
-    if (t >= DONE) done = true;
+    show(cta.firstChild, out((after - CTA) / 0.5), 0, 12);    // CLICK TO ENTER
+    if (after >= DONE) { done = true; doneAt = t; }
   }
 
   // 대기 중에도 계속: 스테이터스가 마우스에 반응하고, 연결선의 밝기가 차례로 흐름
@@ -259,12 +396,12 @@
     panels.forEach(function (p, i) {
       p.el.style.transform = move + (p.open === 1 ? "" : " scale(" + p.open.toFixed(4) + ")");
       if (!reduce) {
-        var x = t < DONE ? -1 : ((t - DONE) - i * 0.4) % 4.2 / 0.9;
+        var x = !done ? -1 : ((t - doneAt) - i * 0.4) % 4.2 / 0.9;
         links[i].glint.style.strokeDashoffset = x > 0 && x < 1 ? 0.3 - inOut(x) * 1.3 : 0.31;
         p.corner.style.strokeWidth = x > 0.8 && x < 1.9 ? 1.8 + 1.4 * Math.sin((x - 0.8) / 1.1 * Math.PI) : 1.8;
       }
     });
-    if (!reduce && done) cta.firstChild.style.opacity = 0.82 + 0.18 * Math.cos((t - DONE) * 1.75);
+    if (!reduce && done) cta.firstChild.style.opacity = 0.82 + 0.18 * Math.cos((t - doneAt) * 1.75);
   }
 
   /* ---------- 클릭 후: 홀로그램 확장 → 소멸 ---------- */
@@ -357,7 +494,7 @@
   }
 
   function enter() {
-    if (leaving || t < FORMED) return;
+    if (leaving || !intro.classList.contains("is-formed")) return;
     leaving = true;
     ctaFrom = (parseFloat(cta.firstChild.style.opacity) || 0);
     cta.firstChild.style.opacity = 1;
@@ -388,7 +525,7 @@
     last = now;
     if (leaving) { u += Math.min(dt, 0.05); transition(); return; }
     t += dt;
-    if (!done) timeline();
+    if (!done || full < 1) { collect(dt); if (!done) timeline(); }
     idle(dt);
   }
 

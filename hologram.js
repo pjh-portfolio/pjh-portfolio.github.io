@@ -164,6 +164,13 @@
   var BUILD = 1.5;
   function part(from, dur) { return build === null ? 1 : easeOut((build - from) / dur); }
 
+  /* 인트로의 작품 수집 단계: 원형 HUD가 멈춘 채 게이지로 쓰이다가, 다 채워지면 원래의 회전형 HUD로 이어짐 */
+  var hud = null;     // 원형 HUD만 따로 형성할 때의 진행도(초). null이면 build를 그대로 따름
+  var gauge = 0;      // 1: 게이지, 0: 회전형 HUD (사이 값은 전환 중)
+  var level = 0, levelTo = 0;  // 게이지가 채워진 정도와 목표 (0~1)
+  var hit = 0, hitTo = 0;      // 썸네일이 흡수될 때 밝아지는 정도
+  function hudPart(from, dur) { return hud === null ? part(from, dur) : easeOut((hud - from) / dur); }
+
   // 회전 속도 [메인, 인트로]: 부호가 방향, 값이 모두 달라서 따로따로 돌아감
   var SPIN = {
     wx: [0.17, 0.46], wy: [0.3, 0.92], ox: [-0.22, -0.7], oy: [-0.38, -1.15],
@@ -240,7 +247,7 @@
 
   // 링마다 다른 시점에 한 번씩 활성화됨 (밝아지고, 조금 커지고, 회전이 빨라짐)
   function pulse(i) {
-    if (!live) return 0;
+    if (!live || gauge > 0) return 0;
     var x = ((time + 5.6 - i * 1.03) % 5.6) / 1.5;
     if (x >= 1) return 0;
     var v = Math.sin(Math.PI * x);
@@ -266,8 +273,11 @@
     var pu = { inner: pulse(0), tri: pulse(1), seg: pulse(2), mid: pulse(3), tick: pulse(4), outer: pulse(5) };
     for (key in SPIN) {
       var v = mix(SPIN[key][0], SPIN[key][1], live);
-      ang[key] += dt * SPEED * v * hurry * (pu[key] === undefined ? sway : 1 + pu[key] * 2.4);
+      ang[key] += dt * SPEED * v * hurry * (pu[key] === undefined ? sway * (1 - gauge * 0.35) : (1 + pu[key] * 2.4) * (1 - gauge));
     }
+    level += (levelTo - level) * (1 - Math.exp(-dt * 12));
+    hitTo *= Math.exp(-dt * 6);
+    hit += (hitTo - hit) * (1 - Math.exp(-dt * 22));
 
     var act = reduce || build !== null || staged ? 1 : easeOut(t / 0.6);  // 처음 켜지는 정도
 
@@ -298,11 +308,12 @@
     // 2) 중앙 와이어프레임: X축·Y축으로 함께 회전, 안쪽 도형은 반대 방향
     var ws = R * mix(0.52, 0.575, live) * (0.88 + 0.12 * act);
     if (build !== null) ws *= reduce ? 0.9 + 0.1 * part(0, 1.1) : mix(0.3, 1, backOut((build - 0.05) / 1.15));
-    ws *= 1 + live * 0.022 * Math.sin(time * 1.3);
+    ws *= 1 + live * 0.022 * Math.sin(time * 1.3) + hit * 0.05;
+    var wa = a * (1 + hit * 0.8);
     var off = 5 + live * R * 0.03, ox = sx * off, oy = sy * off;
     ctx.lineWidth = mix(1.1, 1.35, live);
-    drawWire(sphere, ws, 0.38 + ang.wx + sy * mix(0.2, 0.75, live), 0.6 + ang.wy + sx * mix(0.3, 1.1, live), a, ox, oy, 0.12, 1.0);
-    drawWire(octa, ws * 0.5, 0.2 + ang.ox - sy * mix(0.15, 0.5, live), ang.oy - sx * mix(0.2, 0.7, live), a * 0.9, ox, oy, 0, 0.5);
+    drawWire(sphere, ws, 0.38 + ang.wx + sy * mix(0.2, 0.75, live), 0.6 + ang.wy + sx * mix(0.3, 1.1, live), wa, ox, oy, 0.12, 1.0);
+    drawWire(octa, ws * 0.5, 0.2 + ang.ox - sy * mix(0.15, 0.5, live), ang.oy - sx * mix(0.2, 0.7, live), wa * (0.9 + hit * 0.5), ox, oy, 0, 0.5);
 
     // 3) 원형 HUD: 링마다 방향과 속도가 모두 다름 (안쪽 → 바깥쪽)
     ctx.translate(cx + sx * off * 0.6, cy + sy * off * 0.6);
@@ -312,10 +323,18 @@
       ctx.transform(Math.cos(tY), Math.sin(tX) * Math.sin(tY), 0, Math.cos(tX), 0, 0);
     }
 
-    var p1 = part(0.6, 0.45), p2 = part(0.72, 0.4), p3 = part(0.8, 0.45), p4 = part(0.9, 0.45), p5 = part(0.95, 0.5), p6 = part(1.05, 0.45);
+    var p1 = hudPart(0.6, 0.45), p2 = hudPart(0.72, 0.4), p3 = hudPart(0.8, 0.45), p4 = hudPart(0.9, 0.45), p5 = hudPart(0.95, 0.5), p6 = hudPart(1.05, 0.45);
+    // 게이지일 때: 전체는 어둡게 두고, 채워진 만큼만 12시 방향부터 시계 방향으로 밝게 겹쳐 그림
+    var dim = 1 - gauge * 0.4, on = gauge * (1.5 + hit * 0.5), LIT = "118,166,255";
+    function fill(r, rot, parts, gap, alpha, width) {
+      if (!gauge) return;
+      var step = TAU / parts;
+      for (var i = 0; i < parts; i++) arc(r, rot + i * step, (step - gap) * clamp(level * parts - i, 0, 1), alpha * on, width, LIT);
+    }
+    function lamp(i, n) { return dim + on * clamp((level * n - i) * 1.6, 0, 1); }  // n개 중 i번째 표시등
     // 클릭 후: 바깥쪽 링부터 카메라를 지나 화면 밖으로 나감
     function size(k, p, z) {
-      var s = grow * (1 + pu[k] * 0.03) * (build === null ? 1 : mix(reduce ? 0.96 : 0.72, 1, backOut(p)));
+      var s = grow * (1 + pu[k] * 0.03) * mix(reduce ? 0.96 : 0.72, 1, backOut(p));
       if (flying) { if (cam + z < 0.08) return 0; s *= (CAM + z) / (cam + z); }
       return s;
     }
@@ -324,12 +343,14 @@
     function turn(k, p, d) { return ang[k] - (reduce ? 0 : (1 - p) * d); }
     var s;
 
-    if ((s = size("inner", p1, 0.3)))                                        // 안쪽 원: 반시계
-      ring(R * 0.64 * s, turn("inner", p1, -1.6), 3, 0.22 + pu.inner * 0.5, 0.3 * a * p1 * br("inner"), lw(1, s), p1);
+    if ((s = size("inner", p1, 0.3))) {                                      // 안쪽 원: 반시계
+      ring(R * 0.64 * s, turn("inner", p1, -1.6), 3, 0.22 + pu.inner * 0.5, 0.3 * a * p1 * br("inner") * dim, lw(1, s), p1);
+      fill(R * 0.64 * s, turn("inner", p1, -1.6), 3, 0.22, 0.3 * a, 1);
+    }
 
     if ((s = size("tri", p2, 0.2))) {                                        // 삼각 표시: 시계
-      ctx.fillStyle = "rgba(" + LIGHT + "," + Math.min(1, 0.45 * a * p2 * br("tri")) + ")";
       for (var q = 0; q < 4; q++) {
+        ctx.fillStyle = "rgba(" + LIGHT + "," + Math.min(1, 0.45 * a * p2 * br("tri") * lamp(q, 4)) + ")";
         var qa = turn("tri", p2, 1.2) + (q * TAU) / 4, rm = R * (0.72 + (1 - p2) * 0.12) * s;
         ctx.save();
         ctx.translate(Math.cos(qa) * rm, Math.sin(qa) * rm);
@@ -345,16 +366,22 @@
       }
     }
 
-    if ((s = size("seg", p3, 0.08)))                                         // 분할된 곡선: 시계
-      ring(R * 0.86 * s, turn("seg", p3, 2.4), 3, TAU / 3 - 1.15 + live * 0.32 * Math.sin(time * 0.8), 0.6 * a * p3 * br("seg"), lw(mix(1.5, 2, live), s), p3);
-    if ((s = size("mid", p4, -0.05)))                                        // 중간 원: 반시계, 가장 느리게
-      ring(R * 1.0 * s, turn("mid", p4, -1.4), 4, 0.12 + pu.mid * 0.3, 0.3 * a * p4 * br("mid"), lw(1, s), p4);
+    if ((s = size("seg", p3, 0.08))) {                                       // 분할된 곡선: 시계 (게이지일 때는 이어진 원)
+      var sg = mix(TAU / 3 - 1.15 + live * 0.32 * Math.sin(time * 0.8), 0.05, gauge), sr = turn("seg", p3, 2.4), sw = mix(1.5, 2, live);
+      ring(R * 0.86 * s, sr, 3, sg, 0.6 * a * p3 * br("seg") * (1 - gauge * 0.58), lw(sw, s), p3);
+      fill(R * 0.86 * s, sr, 3, sg, 0.07 * a, 13);        // 채워진 부분의 은은한 빛
+      fill(R * 0.86 * s, sr, 3, sg, 0.6 * a, sw + 1.4 * gauge);
+    }
+    if ((s = size("mid", p4, -0.05))) {                                      // 중간 원: 반시계, 가장 느리게
+      ring(R * 1.0 * s, turn("mid", p4, -1.4), 4, 0.12 + pu.mid * 0.3, 0.3 * a * p4 * br("mid") * dim, lw(1, s), p4);
+      fill(R * 1.0 * s, turn("mid", p4, -1.4), 4, 0.12, 0.3 * a, 1);
+    }
 
     if ((s = size("tick", p5, -0.18))) {                                     // 눈금: 시계
-      ctx.strokeStyle = "rgba(" + BLUE + "," + Math.min(1, 0.42 * a * br("tick")) + ")";
+      var ticks = 96, rT = R * 1.09 * s, tr = ang.tick, lit = level * ticks;
       ctx.lineWidth = lw(1, s);
+      ctx.strokeStyle = "rgba(" + BLUE + "," + Math.min(1, 0.42 * a * br("tick") * dim) + ")";
       ctx.beginPath();
-      var ticks = 96, rT = R * 1.09 * s, tr = ang.tick;
       for (var i = 0; i < Math.floor(ticks * p5 * act); i++) {
         var an = tr + (i / ticks) * TAU, l = (i % 8 === 0 ? R * 0.055 : R * 0.024) * s;
         // 인트로: 눈금을 따라 길이가 차례로 변함
@@ -363,13 +390,25 @@
         ctx.lineTo(Math.cos(an) * (rT + l), Math.sin(an) * (rT + l));
       }
       ctx.stroke();
+      if (gauge) {                                                           // 채워진 눈금: 하나씩 켜지고, 맨 앞쪽이 길어짐
+        ctx.strokeStyle = "rgba(" + LIT + "," + Math.min(1, 0.5 * a * on) + ")";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (i = 0; i < Math.floor(lit + 0.02); i++) {
+          an = tr + (i / ticks) * TAU;
+          l = (i % 8 === 0 ? R * 0.055 : R * 0.03) + R * 0.05 * gauge * Math.exp((i - lit) * 0.45) * (level < 0.995 ? 1 : 0);
+          ctx.moveTo(Math.cos(an) * rT, Math.sin(an) * rT);
+          ctx.lineTo(Math.cos(an) * (rT + l), Math.sin(an) * (rT + l));
+        }
+        ctx.stroke();
+      }
     }
 
     if ((s = size("outer", p6, -0.32))) {                                    // 바깥 곡선: 반시계
       var ro = turn("outer", p6, -2), r5 = R * 1.26 * s, wide = live * 0.2 * (1 + Math.sin(time * 0.6));
       for (var m = 0; m < 2; m++) {
-        arc(r5, ro + m * Math.PI, (0.42 + wide) * p6, 0.6 * a * p6 * br("outer"), lw(mix(1.6, 2.2, live), s), LIGHT);
-        arc(r5, ro + m * Math.PI + 0.6 + wide, 0.9 * p6, 0.24 * a * p6 * br("outer"), lw(1, s));
+        arc(r5, ro + m * Math.PI, (0.42 + wide) * p6, 0.6 * a * p6 * br("outer") * lamp(m, 2), lw(mix(1.6, 2.2, live), s), LIGHT);
+        arc(r5, ro + m * Math.PI + 0.6 + wide, 0.9 * p6, 0.24 * a * p6 * br("outer") * lamp(m, 2), lw(1, s));
       }
     }
 
@@ -414,6 +453,10 @@
       onFrame = frameFn;
       build = 0;
       live = reduce ? 0.4 : 1;
+      hud = 0;
+      gauge = 1;
+      level = levelTo = hit = hitTo = 0;
+      ang.inner = ang.seg = ang.mid = ang.tick = -Math.PI / 2;  // 게이지는 12시 방향에서 시작
       canvas.classList.add("is-staged");
       canvas.style.left = canvas.style.top = "0";
       canvas.style.opacity = "1";
@@ -426,11 +469,17 @@
       sizeCanvas(r);
       canvas.style.transform = "translate(" + (x - W / 2).toFixed(2) + "px," + (y - H / 2).toFixed(2) + "px)";
     },
-    build: function (sec) { build = sec; },
+    // 와이어프레임과 원형 HUD의 형성 진행도 (null이면 완성)
+    build: function (sec, hudSec) { build = sec; hud = hudSec === undefined ? null : hudSec; },
+    // 게이지: 목표 채움(0~1)과 게이지 상태(1 → 0이면 회전형 HUD로 전환). 현재 채워진 정도를 돌려줌
+    fill: function (to, g) { levelTo = to; gauge = g; return level; },
+    // 썸네일 하나가 흡수됨
+    absorb: function () { hitTo = Math.min(1, hitTo + 0.75); },
     pointer: function (x, y, n) { tx = x; ty = y; nearT = n; },
     // 확장 시작: 화면 전체를 덮는 캔버스로 바꿈 (x, y는 브라우저 창 기준 중심)
     open: function (x, y, w, h) {
-      build = null;
+      build = hud = null;
+      gauge = hit = hitTo = 0;
       W = w; H = h; cx = x; cy = y;
       var d = Math.min(DPR, Math.sqrt(5.2e6 / (w * h)));  // 큰 화면에서도 부담 없게
       canvas.style.width = w + "px";
@@ -449,7 +498,8 @@
       onFrame = null;
       cam = CAM;
       fade = 1;
-      flash = boost = live = 0;
+      flash = boost = live = gauge = hit = hitTo = 0;
+      hud = null;
       tx = ty = sx = sy = near = nearT = 0;
       build = dur ? 0 : null;
       auto = dur ? { t: -delay, dur: dur } : null;
