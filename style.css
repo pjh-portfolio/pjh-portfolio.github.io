@@ -1594,7 +1594,8 @@ button {
 
   /* 타이틀 폭을 줄이면 script.js가 그 폭에 맞춰 글자 크기를 정합니다 */
   .hero-title {
-    width: 57%;
+    --title-zoom: 1.04; /* 타이틀만 확대. 오른쪽 홀로그램 자리는 확대 전 크기를 기준으로 그대로 둠 (hologram.js) */
+    width: calc(57% * var(--title-zoom));
     margin: auto 0;
   }
 

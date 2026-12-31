@@ -1,5 +1,5 @@
 /* 홀로그램 인트로 (처음 접속했을 때 한 번)
-   와이어프레임 형성 → 원형 HUD 게이지 → 작품 이미지가 좌우에서 홀로그램으로 흡수되며 게이지 충전
+   와이어프레임 형성 → 원형 HUD 게이지 → 작품 이미지가 8방향에서 홀로그램으로 흡수되며 게이지 충전
    → 홀로그램 활성화 → 스테이터스 4개 → 역량 게이지 → 클릭 대기
    → (클릭) 홀로그램이 화면 밖까지 확장되며 소멸 → 어두운 화면 → PORTFOLIO → 오른쪽 홀로그램 재형성 → 나머지 요소
    - 실행 여부는 index.html <head>의 짧은 스크립트가 정하고, html에 intro-on 클래스를 붙입니다.
@@ -26,13 +26,13 @@
   /* ---------- 시간 (초): 속도를 바꾸려면 여기만 고치면 됩니다 ---------- */
   var WIRE = 0.8;                         // 와이어프레임 형성
   var HUD = 0.75, HUD_DUR = 0.5;          // 원형 HUD 게이지 형성 시작, 걸리는 시간
-  var CARDS = 1.1;                        // 첫 작품 이미지 등장
-  var GAP = 0.085, MAX_IMAGES = 20;       // 이미지 사이의 최소 간격, 인트로에 쓰는 이미지의 최대 개수
-  var START = 0.74;                       // 이미지의 처음 속도 (1이면 등속, 작을수록 중앙에서 더 크게 가속)
-  var WAIT = 3;                           // 이미지 로딩을 기다려 주는 최대 시간 (넘으면 그 이미지는 빼고 진행)
-  var ACTIVE = 0.65, PANEL = 0.2;         // 충전 완료 후: 회전형 HUD로 전환되는 시간, 첫 스테이터스 시작 시각
-  var STEP = 0.17, PACE = 1.45;           // 스테이터스 사이의 시간차, 스테이터스 등장 속도 배율
-  var CTA = 2.1, DONE = 2.65;             // (스테이터스 시작 기준) CLICK TO ENTER 등장, 등장 완료
+  var CARDS = 1.15;                       // 작품 이미지 수집 시작
+  var LIFE = 0.62, WAVE = 0.17;           // 이미지 하나의 이동 시간, 물결 사이의 시간차 (전체 수집은 약 1초)
+  var START = 0.72, MAX_IMAGES = 20;      // 처음 속도(작을수록 중앙에서 더 크게 가속), 이미지 최대 개수
+  var WAIT = 3;                           // 이미지 로딩을 기다려 주는 최대 시간 (넘으면 준비된 이미지만으로 진행)
+  var ACTIVE = 0.55, PANEL = 0.2;         // 충전 완료 후: 회전형 HUD로 전환되는 시간, 첫 스테이터스 시작 시각
+  var STEP = 0.09;                        // 스테이터스 사이의 시간차
+  var CTA = 1.36, DONE = 1.75;            // (스테이터스 시작 기준) CLICK TO ENTER 등장, 등장 완료
   var REACT = 0.15, FLY = 0.7;            // 클릭 반응, 홀로그램이 화면 밖으로 모두 나가는 시각
   var DARK = 0.2;                         // 어두운 화면
   var TITLE = 0.5, REFORM = 0.8, REST = 0.35;  // PORTFOLIO, 오른쪽 홀로그램, 나머지 요소
@@ -43,7 +43,7 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function out(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
   function expo(t) { t = clamp(t, 0, 1); return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
-  function back(t) { t = clamp(t, 0, 1) - 1; return 1 + 2.3 * t * t * t + 1.3 * t * t; }
+  function launchEase(t) { t = clamp(t, 0, 1); t = t * t * (1.6 - 0.6 * t); return 1 - Math.pow(1 - t, 4); }  // 짧게 가속하고 길게 감속
   function inOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function count(id) { return PROJECTS.filter(function (p) { return p.category === id; }).length; }
 
@@ -171,7 +171,11 @@
       links[i].glint.setAttribute("d", path);
       links[i].dot.setAttribute("cx", fix(px));
       links[i].dot.setAttribute("cy", fix(py));
-      panels[i].lx = lx; panels[i].ly = ly;
+      // 등장할 때 밀려 나오는 방향과 거리: 연결선의 마지막 구간을 따라감
+      var seg = vert ? Math.abs(ey - my) : Math.abs(ex - mx), total = Math.hypot(mx - px, my - py) + seg;
+      panels[i].pushX = vert ? 0 : -sx * Math.min(seg * 0.9, 110);
+      panels[i].pushY = vert ? -sy * Math.min(seg * 0.9, 110) : 0;
+      panels[i].reach = Math.min(seg * 0.9, 110) / (total || 1);
       panels[i].dx = q.l + q.w / 2 - home.x; panels[i].dy = q.t + q.h / 2 - home.y;
       panels[i].el.style.transformOrigin = fix(lx) + "px " + fix(ly) + "px";
 
@@ -194,7 +198,7 @@
         poly([[w, h - c], [w, h], [w - c, h]]) + poly([[c, h], [0, h], [0, h - c]]));
     }
     svg.style.transformOrigin = fix(home.x) + "px " + fix(home.y) + "px";
-    setLanes();
+    setCards();
     if (!leaving) holo.place(home.x, home.y, home.r);
   }
   function fix(n) { return Math.round(n * 10) / 10; }
@@ -202,7 +206,7 @@
 
   /* ---------- 작품 이미지: projects.js의 thumbnail과 introImages를 그대로 불러옴 ---------- */
   var ready = [], pending = 0, flying = [], launched = 0, absorbed = 0;
-  var clock = 0, lastLaunch = -1, waited = 0, dropped = false, full = -1;   // full: 충전이 끝난 뒤 흐른 시간 (-1이면 아직)
+  var plan = null, clock = 0, waited = 0, dropped = false, full = -1;   // full: 충전이 끝난 뒤 흐른 시간 (-1이면 아직)
 
   // 썸네일 사이사이에 렌더·와이어프레임·작업 과정 이미지를 고르게 끼워 넣음 (같은 작품이 연달아 나오지 않게)
   function mixImages() {
@@ -252,31 +256,33 @@
     img.src = item.src;
   });
 
-  /* 이동 줄: 왼쪽·오른쪽에서 들어오는 수평 줄 (PC 2줄, 휴대폰 3줄).
-     줄의 높이는 와이어프레임 안에 들어오게 정해서, 위아래로 움직이지 않고 똑바로 중앙에 도착함 */
-  var lane = null;
+  /* 8방향: 위·아래·왼쪽·오른쪽과 네 대각선. 화면 밖에서 중앙까지 직선으로만 이동하고, 이미지는 항상 정면을 봄 */
+  var DIR = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0], tl: [-1, -1], tr: [1, -1], bl: [-1, 1], br: [1, 1] };
+  var card = { h: 100, wire: 80 };
 
-  function setLanes() {
-    var phone = view.w <= 900 && view.w < view.h, wire = home.r * 0.6;
-    var rows = phone && wire >= 60 ? 3 : 2, gapY = Math.min(rows === 3 ? 15 : 22, wire * 0.3), h, y;
-    if (rows === 2) {
-      h = Math.max(24, Math.min(phone ? 999 : view.w * 0.082, view.h * 0.2, wire * 1.4 - gapY));
-      y = [-(h + gapY) / 2, (h + gapY) / 2];
-    } else {
-      h = Math.min(view.w * 0.18, wire - gapY);
-      y = [-(h + gapY), 0, h + gapY];
-    }
-    var from = view.w / 2 + h * 0.98 + 10, prev = lane ? lane.prev : [];
-    lane = { h: h, y: y, rows: rows, from: from, life: reduce ? 0.8 : clamp(from / 1200, 0.8, 1.15), wire: wire, prev: prev, count: rows * 2 };
+  function setCards() {
+    card.wire = home.r * 0.6;
+    card.h = view.w < view.h ? Math.min(view.w * 0.14, view.h * 0.095) : Math.min(view.w * 0.06, view.h * 0.155);
   }
 
-  function cardWidth(item) { return Math.min(item.ratio, 1.96) * lane.h; }
+  // 물결 단위로 방향을 배정: 첫 물결은 8방향 모두, 그다음은 같은 방향의 앞 이미지와 겹치지 않게 나눠서
+  function makePlan(n) {
+    var wide = view.w >= view.h, L = wide ? ["l", "r"] : ["t", "b"], S = wide ? ["t", "b"] : ["l", "r"];
+    var waves = [["t", "br", "l", "tr", "b", "tl", "r", "bl"], ["tl", L[1], "br", "bl", L[0], "tr"], [S[0], L[0], S[1], L[1]]];
+    var out = [], w = 0, count;
+    while (out.length < n) {
+      waves[w < 3 ? w : 1 + (w - 1) % 2].forEach(function (d) { if (out.length < n) out.push({ dir: d, wave: w, at: w + waves[0].indexOf(d) / 16 }); });
+      w++;
+    }
+    count = Math.max(1, w - 1);
+    var step = Math.min(WAVE, WAVE * 2 / count);  // 이미지가 많아져도 전체 시간은 그대로
+    out.forEach(function (o) { o.at *= step; });
+    out.sort(function (a, b) { return a.at - b.at; });
+    return out;
+  }
 
-  function launch(item) {
-    var i = launched++, s = i % lane.count;
-    // 왼쪽과 오른쪽을 번갈아, 줄도 바꿔 가며 출발
-    var side = s % 2 ? 1 : -1, row = lane.rows === 2 ? [0, 1, 1, 0][s] : [0, 2, 1, 1, 2, 0][s];
-    var w = cardWidth(item), h = w / item.ratio;
+  function launch(item, slot) {
+    var w = Math.min(item.ratio, 1.96) * card.h, h = w / item.ratio;
     var el = document.createElement("div"), cv = document.createElement("canvas"), dpr = Math.min(window.devicePixelRatio || 1, 2);
     el.className = "intro-card";
     el.setAttribute("aria-hidden", "true");
@@ -290,74 +296,77 @@
     if (item.source.close) item.source.close();
     el.appendChild(cv);
     stage.appendChild(el);
-    flying.push({ el: el, w: w, h: h, t: 0, side: side, row: row, col: Math.floor(i / lane.count) % 2, inside: false });
-    lastLaunch = clock;
-    lane.prev[s] = { t: clock, w: w };
-  }
-
-  // 같은 줄의 앞 이미지와 겹치지 않고 출발할 수 있는지
-  function clear(s) {
-    var prev = lane.prev[s], w = ready.length ? cardWidth(ready[0]) : lane.h;
-    return !prev || clock >= prev.t + (prev.w / 2 + w / 2 + (lane.rows === 3 ? 16 : 22)) / (lane.from * START / lane.life);
+    launched++;
+    flying.push({ el: el, w: w, h: h, t: 0, k: 0, dir: DIR[slot.dir], wave: slot.wave, inside: false });
   }
 
   function move(c, dt) {
     c.t += dt;
-    var k = clamp(c.t / lane.life, 0, 1), x, scale, op;
+    var k = c.k = clamp(c.t / LIFE, 0, 1), left, scale, op;
     if (k >= 1) {
       stage.removeChild(c.el);
       absorbed++;
       holo.absorb();
       return false;
     }
-    var y = lane.y[c.row], ring = home.r * REACH + c.w * 0.5, near = Math.min(ring, lane.from * 0.5);  // near부터 작아지기 시작
+    // 출발점: 그 방향의 화면 바로 바깥 (중앙 기준 좌표)
+    var sx = c.dir[0] * (view.w / 2 + c.w / 2 + 10);
+    var sy = c.dir[1] < 0 ? -(home.y + c.h / 2 + 10) : c.dir[1] > 0 ? view.h - home.y + c.h / 2 + 10 : 0;
+    var dist = Math.hypot(sx, sy);
     if (reduce) {
-      // 모션 감소: 화면을 가로지르지 않고, 줄에 맞춰 제자리에 나타났다가 흐려짐
-      x = Math.min(ring + 8 + c.col * (c.w + 24), view.w / 2 - c.w / 2 - 8) - 14 * k;
-      scale = 1;
+      // 모션 감소: 날아오지 않고, 각 방향의 제자리에 나타났다가 흐려짐
+      left = 0.74 - (c.wave % 3) * 0.2 - 0.04 * k;
+      scale = 0.9;
       op = Math.min(out(k / 0.25), 1 - inOut((k - 0.65) / 0.35));
     } else {
-      // 일정한 속도로 들어오다가 중앙에 가까워질수록 빨라짐 (수평 이동만, 회전·기울임 없음)
-      x = lane.from * (1 - START * k - (1 - START) * Math.pow(k, 4));
-      var d = clamp(x / near, 0, 1);
-      scale = 0.08 + 0.92 * (d * d * (3 - 2 * d) * 0.6 + d * 0.4);
-      op = out(k / 0.12);
+      // 직선 위에서 남은 거리의 비율: 빠르게 들어와 중앙에 가까워질수록 더 빨라짐
+      left = 1 - START * k - (1 - START) * Math.pow(k, 4);
+      var d = left * dist, near = Math.min(home.r * REACH + 60, dist * 0.6), q = clamp(d / near, 0, 1);
+      scale = 0.08 + 0.92 * (q * q * (3 - 2 * q) * 0.5 + q * 0.5);
+      op = out(k / 0.1);
       // 와이어프레임 안으로 들어가면 선 뒤로 넘어가면서 빛으로 바뀌어 사라짐
-      var half = Math.sqrt(Math.max(lane.wire * lane.wire - y * y, lane.wire * lane.wire * 0.2));
-      if (!c.inside && x < half) { c.inside = true; c.el.classList.add("is-inside"); }
-      if (x < half) op *= clamp(x / half * 1.5, 0, 1);
-      c.el.style.setProperty("--tint", (0.7 * Math.pow(1 - d, 1.4)).toFixed(3));
+      if (!c.inside && d < card.wire) { c.inside = true; c.el.classList.add("is-inside"); }
+      if (d < card.wire) op *= clamp(d / card.wire * 1.6, 0, 1);
+      c.el.style.setProperty("--tint", (0.7 * Math.pow(1 - q, 1.4)).toFixed(3));
     }
     c.el.style.opacity = op.toFixed(3);
-    c.el.style.transform = "translate3d(" + (home.x + c.side * x - c.w / 2).toFixed(1) + "px," + (home.y + y - c.h / 2).toFixed(1) + "px,0) scale(" + scale.toFixed(4) + ")";
+    c.el.style.transform = "translate3d(" + (home.x + sx * left - c.w / 2).toFixed(1) + "px," + (home.y + sy * left - c.h / 2).toFixed(1) + "px,0) scale(" + scale.toFixed(4) + ")";
     return true;
   }
 
-  // 이미지가 하나 흡수될 때마다 게이지 목표가 (흡수된 수 / 실제로 쓸 수 있는 이미지 수)만큼 올라감
+  // 이미지가 하나 흡수될 때마다 게이지 목표가 (흡수된 수 / 실제로 쓰는 이미지 수)만큼 올라감
   function collect(dt) {
     if (full >= 0) {
-      // 충전 완료: 홀로그램이 밝아지고, 게이지가 회전하는 HUD로 이어짐
+        // 충전 완료: 밝기·회전·크기가 짧게 치솟고, 게이지가 회전하는 HUD로 이어짐
       full += dt;
-      holo.fill(1, 1 - inOut(full / ACTIVE));
-      var fl = out(full / 0.14) * (1 - inOut((full - 0.14) / 0.7));
-      if (full < 1) holo.fly(holo.cam, fl * (reduce ? 0.4 : 0.75), Math.sin(clamp(full / 0.95, 0, 1) * Math.PI) * (reduce ? 0.1 : 0.45), 1);
-      else holo.fly(holo.cam, 0, 0, 1);
+      holo.fill(1, 1 - inOut((full - 0.08) / (ACTIVE - 0.08)));
+      var fl = out(full / 0.09) * (1 - inOut((full - 0.1) / 0.6)), sp = Math.sin(Math.PI * Math.pow(clamp(full / 0.6, 0, 1), 0.6));
+      if (full < 1) {
+        holo.fly(holo.cam, fl * (reduce ? 0.45 : 1.15), sp * (reduce ? 0.1 : 1), 1);
+        holo.surge(reduce ? 0 : sp);
+      } else { holo.fly(holo.cam, 0, 0, 1); holo.surge(0); }
       if (full >= ACTIVE) intro.classList.add("is-formed");  // 이때부터 클릭 가능
       return;
     }
     if (t < CARDS) return;
-    var total = launched + ready.length + (dropped ? 0 : pending);
-    var s = launched % lane.count, due = clock >= lastLaunch + GAP && clear(s);
-    if (due && !ready.length && pending && !dropped) {
-      waited += dt;                       // 다음 이미지가 아직 로딩 중: 이동하던 것들은 계속 움직임
-      if (waited > WAIT) dropped = true;  // 더 기다리지 않고, 준비된 이미지만으로 계산
-    } else clock += dt;
-    if (due && ready.length) launch(ready.shift());
+    if (!plan) {
+      // 수집이 끊기지 않도록 이미지가 준비된 뒤 한꺼번에 시작. 오래 걸리면 준비된 것만으로 진행
+      waited += dt;
+      var most = ready.length >= (ready.length + pending) * 2 / 3;
+      if (pending && !(waited > WAIT || (waited > WAIT / 2 && most))) return;
+      dropped = true;
+      plan = makePlan(ready.length);
+    }
+    clock += dt;
+    while (ready.length && clock >= plan[launched].at) launch(ready.shift(), plan[launched]);
     flying = flying.filter(function (c) { return move(c, dt); });
 
-    total = launched + ready.length + (dropped ? 0 : pending);
-    var level = holo.fill(total ? absorbed / total : 1, 1);
-    if (absorbed === total && level > 0.97) full = 0;
+    // 게이지는 흡수된 수만큼 오르고, 막 흡수되는 이미지의 진행분까지 더해 끊김 없이 이어짐 → 마지막 이미지와 동시에 가득 참
+    var part = 0;
+    flying.forEach(function (c) { part += Math.pow(clamp((c.k - 0.7) / 0.3, 0, 1), 2); });
+    var total = plan.length;
+    var level = holo.fill(total ? (absorbed + part) / total : 1, 1);
+    if (absorbed === total && level > 0.96) full = 0;
   }
 
   /* ---------- 등장 ---------- */
@@ -384,40 +393,49 @@
     holo.build(w < 1.2 ? w : null, h < 1.5 ? h : null);
 
     // 스테이터스는 게이지가 완전히 채워진 뒤에 시작
-    var after = full < 0 ? -1 : (full - PANEL) * PACE;
+    var after = full < 0 ? -1 : full - PANEL;
     panels.forEach(function (p, i) {
       var s = after - i * STEP, L = links[i];
-      // 연결선이 빠르게 뻗어 나감
-      L.dot.style.opacity = out(s / 0.1);
-      L.wire.style.strokeDashoffset = 1 - expo(s / 0.3);
-      // 외곽 프레임이 그려지면서 패널이 바깥쪽으로 펼쳐짐
-      var f = inOut((s - 0.12) / 0.4), e = back((s - 0.12) / 0.55);
+      // 홀로그램의 에너지가 연결선을 타고 뻗어 나감 (선 끝의 밝은 빛이 먼저 달려감)
+      L.dot.style.opacity = out(s / 0.06);
+      // 선이 닿은 곳에서 외곽 프레임이 그려지고, 패널이 홀로그램 쪽에서 최종 위치로 밀려 나오며 펼쳐짐
+      var f = launchEase((s - 0.08) / 0.3), e = launchEase((s - 0.08) / 0.46);
       p.edges[0].style.strokeDashoffset = p.edges[1].style.strokeDashoffset = 1 - f;
-      p.corner.style.opacity = out((s - 0.4) / 0.2);
-      p.open = reduce ? 1 : s < 0.12 ? 0.4 : 0.4 + 0.6 * e;
-      // 배경은 켜질 때 한 번 밝았다가 안정됨
-      p.fill.style.opacity = out((s - 0.2) / 0.2) * (1 - 0.45 * out((s - 0.45) / 0.6));
+      p.corner.style.opacity = out((s - 0.26) / 0.12);
+      p.open = reduce ? 1 : 0.42 + 0.58 * e + 0.022 * Math.sin(Math.PI * clamp((s - 0.24) / 0.36, 0, 1));
+      p.push = reduce ? 0 : 1 - e;
+      var gone = p.push * p.reach;  // 연결선 끝은 항상 패널 테두리에 맞닿음
+      L.wire.style.strokeDashoffset = Math.max(1 - out(s / 0.16), s > 0 ? gone : 1).toFixed(4);
+      if (!reduce) {
+        L.glint.style.strokeDashoffset = s > 0 && s < 0.4 ? Math.max(0.3 - out(s / 0.2), gone - 0.7).toFixed(4) : 0.31;
+        L.glint.style.opacity = s < 0.4 ? 1 - out((s - 0.16) / 0.24) : 1;
+      }
+      // 켜지는 순간 테두리와 배경이 밝았다가 원래 색으로 안정됨
+      var hot = s < 0.08 ? 1 : 1 - inOut((s - 0.3) / 0.5);
+      p.edges[0].style.stroke = p.edges[1].style.stroke = hot > 0 ? "rgba(" + Math.round(64 + 96 * hot) + "," + Math.round(123 + 75 * hot) + ",255," + (0.5 + 0.5 * hot).toFixed(2) + ")" : "";
+      p.corner.style.strokeWidth = (1.8 + 1.6 * hot).toFixed(2);
+      p.fill.style.opacity = out((s - 0.12) / 0.14) * (1 - 0.45 * inOut((s - 0.26) / 0.5));
       // 제목: 가려진 상태에서 드러남
-      var k = expo((s - 0.36) / 0.5);
+      var k = expo((s - 0.3) / 0.34);
       p.title.style.opacity = k > 0 ? 1 : 0;
       p.title.style.clipPath = k < 1 ? "inset(-10% " + ((1 - k) * 100).toFixed(1) + "% -10% 0)" : "none";
-      show(p.label, out((s - 0.5) / 0.3), -p.side * 14);
-      show(p.percent, out((s - 0.5) / 0.25), 0, 14);
-      p.track.style.opacity = out((s - 0.52) / 0.25);
+      show(p.label, out((s - 0.36) / 0.2), -p.side * 14);
+      show(p.percent, out((s - 0.36) / 0.18), 0, 14);
+      p.track.style.opacity = out((s - 0.38) / 0.16);
 
       // 0% → 설정값, 게이지가 차오르는 동안 파랗게 빛남
-      var g = out((s - 0.62) / 0.95), v = p.data.level / 100 * g;
+      var g = out((s - 0.44) / 0.58), v = p.data.level / 100 * g;
       setPercent(p, Math.round(p.data.level * g));
       p.gauge.style.transform = "scaleX(" + v.toFixed(4) + ")";
       p.glow.style.transform = "scaleX(" + v.toFixed(4) + ")";
-      p.glow.style.opacity = g <= 0 ? 0 : 0.3 + 0.7 * Math.pow(1 - clamp((s - 1.2) / 0.7, 0, 1), 1.5);
+      p.glow.style.opacity = g <= 0 ? 0 : 0.3 + 0.7 * Math.pow(1 - clamp((s - 0.8) / 0.5, 0, 1), 1.5);
 
       // TOOLS → 도구 이름 하나씩 → PROJECTS
-      p.info.forEach(function (el, n) { show(el, out((s - 1.0 - n * 0.09) / 0.3), -p.side * 16); });
-      show(p.projects, out((s - 1.22) / 0.35), 0, 14);
+      p.info.forEach(function (el, n) { show(el, out((s - 0.7 - n * 0.06) / 0.2), -p.side * 16); });
+      show(p.projects, out((s - 0.84) / 0.24), 0, 14);
     });
 
-    show(cta.firstChild, out((after - CTA) / 0.5), 0, 12);    // CLICK TO ENTER
+    show(cta.firstChild, out((after - CTA) / 0.32), 0, 12);    // CLICK TO ENTER
     if (after >= DONE) { done = true; doneAt = t; }
   }
 
@@ -429,9 +447,11 @@
     var move = "translate3d(" + (-mouse.cx * m).toFixed(2) + "px," + (-mouse.cy * m).toFixed(2) + "px,0)";
     svg.style.transform = move;
     panels.forEach(function (p, i) {
-      p.el.style.transform = move + (p.open === 1 ? "" : " scale(" + p.open.toFixed(4) + ")");
-      if (!reduce) {
-        var x = !done ? -1 : ((t - doneAt) - i * 0.4) % 4.2 / 0.9;
+      // 등장 중에는 홀로그램 쪽에 가까이 있다가 최종 위치로 밀려 나옴
+      var push = p.push ? " translate(" + (p.pushX * p.push).toFixed(1) + "px," + (p.pushY * p.push).toFixed(1) + "px)" : "";
+      p.el.style.transform = move + push + (p.open === 1 ? "" : " scale(" + p.open.toFixed(4) + ")");
+      if (!reduce && done) {
+        var x = ((t - doneAt) - i * 0.4) % 4.2 / 0.9;
         links[i].glint.style.strokeDashoffset = x > 0 && x < 1 ? 0.3 - inOut(x) * 1.3 : 0.31;
         p.corner.style.strokeWidth = x > 0.8 && x < 1.9 ? 1.8 + 1.4 * Math.sin((x - 0.8) / 1.1 * Math.PI) : 1.8;
       }

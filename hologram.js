@@ -102,7 +102,8 @@
       end = w.top - h.top - 18;
     } else {
       // PC: PORTFOLIO 오른쪽
-      left = w.right - h.left + clamp(h.width * 0.025, 20, 48);
+      var zoom = parseFloat(getComputedStyle(word.parentNode).getPropertyValue("--title-zoom")) || 1;
+      left = w.left + w.width / zoom - h.left + clamp(h.width * 0.025, 20, 48);
       top = (header ? header.offsetHeight : 0) + 6;
       end = base + bottom.offsetTop - 14;
     }
@@ -168,7 +169,8 @@
   var hud = null;     // 원형 HUD만 따로 형성할 때의 진행도(초). null이면 build를 그대로 따름
   var gauge = 0;      // 1: 게이지, 0: 회전형 HUD (사이 값은 전환 중)
   var level = 0, levelTo = 0;  // 게이지가 채워진 정도와 목표 (0~1)
-  var hit = 0, hitTo = 0;      // 썸네일이 흡수될 때 밝아지는 정도
+  var surge = 0;               // 충전이 끝나는 순간 살짝 커지는 정도 (0~1)
+  var hit = 0, hitTo = 0;      // 이미지가 흡수될 때 밝아지는 정도
   function hudPart(from, dur) { return hud === null ? part(from, dur) : easeOut((hud - from) / dur); }
 
   // 회전 속도 [메인, 인트로]: 부호가 방향, 값이 모두 달라서 따로따로 돌아감
@@ -275,7 +277,7 @@
       var v = mix(SPIN[key][0], SPIN[key][1], live);
       ang[key] += dt * SPEED * v * hurry * (pu[key] === undefined ? sway * (1 - gauge * 0.35) : (1 + pu[key] * 2.4) * (1 - gauge));
     }
-    level += (levelTo - level) * (1 - Math.exp(-dt * 12));
+    level += (levelTo - level) * (1 - Math.exp(-dt * 28));
     hitTo *= Math.exp(-dt * 6);
     hit += (hitTo - hit) * (1 - Math.exp(-dt * 22));
 
@@ -291,7 +293,7 @@
     if (act <= 0 || fade <= 0 || build === 0) return;
 
     var a = act * (1 + near * 0.3 + flash * 0.9) * fade;
-    var grow = 1 + near * 0.03;
+    var grow = 1 + near * 0.03 + surge * 0.04;
     var flying = cam !== CAM;
 
     ctx.save();
@@ -308,7 +310,7 @@
     // 2) 중앙 와이어프레임: X축·Y축으로 함께 회전, 안쪽 도형은 반대 방향
     var ws = R * mix(0.52, 0.575, live) * (0.88 + 0.12 * act);
     if (build !== null) ws *= reduce ? 0.9 + 0.1 * part(0, 1.1) : mix(0.3, 1, backOut((build - 0.05) / 1.15));
-    ws *= 1 + live * 0.022 * Math.sin(time * 1.3) + hit * 0.05;
+    ws *= 1 + live * 0.022 * Math.sin(time * 1.3) + hit * 0.05 + surge * 0.09;
     var wa = a * (1 + hit * 0.8);
     var off = 5 + live * R * 0.03, ox = sx * off, oy = sy * off;
     ctx.lineWidth = mix(1.1, 1.35, live);
@@ -473,13 +475,14 @@
     build: function (sec, hudSec) { build = sec; hud = hudSec === undefined ? null : hudSec; },
     // 게이지: 목표 채움(0~1)과 게이지 상태(1 → 0이면 회전형 HUD로 전환). 현재 채워진 정도를 돌려줌
     fill: function (to, g) { levelTo = to; gauge = g; return level; },
-    // 썸네일 하나가 흡수됨
-    absorb: function () { hitTo = Math.min(1, hitTo + 0.75); },
+    surge: function (v) { surge = v; },
+    // 이미지 하나가 흡수됨
+    absorb: function () { hitTo = Math.min(1, hitTo + 0.4); },
     pointer: function (x, y, n) { tx = x; ty = y; nearT = n; },
     // 확장 시작: 화면 전체를 덮는 캔버스로 바꿈 (x, y는 브라우저 창 기준 중심)
     open: function (x, y, w, h) {
       build = hud = null;
-      gauge = hit = hitTo = 0;
+      gauge = hit = hitTo = surge = 0;
       W = w; H = h; cx = x; cy = y;
       var d = Math.min(DPR, Math.sqrt(5.2e6 / (w * h)));  // 큰 화면에서도 부담 없게
       canvas.style.width = w + "px";
@@ -498,7 +501,7 @@
       onFrame = null;
       cam = CAM;
       fade = 1;
-      flash = boost = live = gauge = hit = hitTo = 0;
+      flash = boost = live = gauge = hit = hitTo = surge = 0;
       hud = null;
       tx = ty = sx = sy = near = nearT = 0;
       build = dur ? 0 : null;
