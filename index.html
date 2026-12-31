@@ -8,7 +8,21 @@
   <meta name="theme-color" content="#101010">
   <link rel="preload" href="fonts/s-core-dream-7extrabold.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=20261218e">
+  <link rel="stylesheet" href="style.css?v=20261231a">
+  <script>
+    /* 이번 방문에서 처음 메인에 들어왔을 때만 홀로그램 인트로를 재생합니다 */
+    (function () {
+      try {
+        var d = document.documentElement;
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!reduce && !sessionStorage.getItem("pjh-intro")) {
+          sessionStorage.setItem("pjh-intro", "1");
+          d.classList.add("has-intro");
+          d.classList.remove("is-entering");
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div class="page-curtain" aria-hidden="true"></div>
@@ -23,6 +37,8 @@
   <main>
     <!-- 메인 타이틀 -->
     <section class="hero grain">
+      <!-- 홀로그램 그래픽 (hologram.js가 그림, 글자 뒤 배경 레이어) -->
+      <canvas class="hero-holo" aria-hidden="true"></canvas>
       <div class="wrap">
         <div class="hero-top">
           <p class="label hero-kicker"><span class="dot" aria-hidden="true"></span>VISUAL DESIGN</p>
@@ -94,5 +110,6 @@
 
   <script src="projects.js?v=20261223b"></script>
   <script src="script.js?v=20261218d"></script>
+  <script src="hologram.js?v=20261231b"></script>
 </body>
 </html>
