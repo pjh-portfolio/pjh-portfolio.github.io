@@ -11,6 +11,9 @@
   category 값은 아래 네 가지 중 하나만 사용하세요.
   "3d" / "animation" / "motion-graphics" / "digital-compositing"
   (ALL은 자동으로 전체 작품을 보여 줍니다.)
+
+  introImages (선택): 인트로에서 홀로그램으로 모이는 이미지에 썸네일과 함께 섞어 쓸
+  렌더·와이어프레임·작업 과정 이미지입니다. 없으면 썸네일만 나옵니다.
 */
 
 const PROJECTS = [
@@ -66,6 +69,7 @@ const PROJECTS = [
     category: "digital-compositing",
     type: "3D Digital Compositing",
     thumbnail: "images/disco-girl-final.webp",
+    introImages: ["images/disco-girl-character.webp", "images/disco-girl-nuke.webp"],
     page: "disco-girl.html",
     youtube: "",
     embed: ""
@@ -77,6 +81,7 @@ const PROJECTS = [
     category: "animation",
     type: "Game Trailer Animation",
     thumbnail: "images/vector-thumbnail.webp",
+    introImages: ["images/vector-character-sheet.webp"],
     page: "vector.html",
     youtube: "https://www.youtube.com/watch?v=byYW5ROLdJU",
     embed: "https://www.youtube.com/embed/byYW5ROLdJU"
@@ -89,6 +94,7 @@ const PROJECTS = [
     category: "3d",
     type: "3D Hard Surface Modeling",
     thumbnail: "images/aether-main.webp?v=20261223",
+    introImages: ["images/aether-wireframe.webp", "images/aether-detail-02.webp", "images/aether-rear.webp"],
     page: "aether.html",
     youtube: "",
     embed: ""
